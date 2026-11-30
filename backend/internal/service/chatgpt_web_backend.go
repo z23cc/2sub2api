@@ -90,13 +90,13 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 
 	client := newChatGPTWebClient(b.svc.httpUpstream, token, account.ID, account.Concurrency, proxyURL)
 
-	// Resolve and upload whatever this request wants edited, before the
-	// conversation starts. If any of it fails the request must not continue:
-	// a prompt-only turn here answers an edit with a brand-new picture and
-	// bills it, which is what silently happened to 88 production requests.
-	attachments, err := b.uploadInputImages(ctx, client, in.Parsed)
+	// Resolve whatever this request wants edited. Uploading happens inside
+	// generateImage, once the session handshake has run; here we only turn the
+	// request's own inputs into bytes. A failure must not continue: a
+	// prompt-only turn answers an edit with a brand-new picture and bills it,
+	// which is what silently happened to 88 production requests.
+	inputs, err := chatgptWebInputImages(ctx, in.Parsed)
 	if err != nil {
-		b.svc.observeChatGPTWebProxyOutcome(account, egressProxyID, err)
 		slog.Warn("chatgpt_web_input_images_failed",
 			"account_id", account.ID,
 			"error", err,
@@ -105,7 +105,7 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 		return nil, ErrImageBackendFallback
 	}
 
-	imageData, conversationID, err := client.generateImage(ctx, prompt, model, attachments)
+	imageData, conversationID, err := client.generateImage(ctx, prompt, model, inputs)
 
 	// Tell the shared proxy circuit what this egress just did. A non-quota
 	// failure is not punished on the account, so without this a dead proxy kept
@@ -202,26 +202,21 @@ func chatgptWebUnsupportedReason(parsed *OpenAIImagesRequest) string {
 	return ""
 }
 
-// uploadInputImages resolves every image an edit request carries and uploads
-// it to the web interface's file service. It returns nil for a plain
-// generation, which keeps that path byte-identical to before.
+// chatgptWebInputImages resolves every image an edit request carries into
+// bytes. It returns nil for a plain generation, which keeps that path
+// byte-identical to before.
 //
 // Any failure is returned, never swallowed: the caller must decline rather
 // than draw something new from the prompt alone.
-func (b *chatgptWebImageBackend) uploadInputImages(ctx context.Context, client *chatgptWebClient, parsed *OpenAIImagesRequest) ([]chatgptWebAttachment, error) {
+func chatgptWebInputImages(ctx context.Context, parsed *OpenAIImagesRequest) ([]chatgptWebInputImage, error) {
 	if parsed == nil || !parsed.IsEdits() {
 		return nil, nil
 	}
-	type inputImage struct {
-		data     []byte
-		mimeType string
-		fileName string
-	}
-	inputs := make([]inputImage, 0, len(parsed.Uploads)+len(parsed.InputImageURLs))
+	inputs := make([]chatgptWebInputImage, 0, len(parsed.Uploads)+len(parsed.InputImageURLs))
 	// Multipart uploads arrive as bytes already.
 	for _, upload := range parsed.Uploads {
-		inputs = append(inputs, inputImage{
-			data: upload.Data, mimeType: upload.ContentType, fileName: upload.FileName,
+		inputs = append(inputs, chatgptWebInputImage{
+			Data: upload.Data, MimeType: upload.ContentType, FileName: upload.FileName,
 		})
 	}
 	// JSON requests and the chat-completions bridge arrive as urls, usually
@@ -231,21 +226,12 @@ func (b *chatgptWebImageBackend) uploadInputImages(ctx context.Context, client *
 		if err != nil {
 			return nil, err
 		}
-		inputs = append(inputs, inputImage{data: data, mimeType: mimeType})
+		inputs = append(inputs, chatgptWebInputImage{Data: data, MimeType: mimeType})
 	}
 	if len(inputs) == 0 {
 		return nil, fmt.Errorf("chatgpt_web: edits request carries no input image")
 	}
-
-	attachments := make([]chatgptWebAttachment, 0, len(inputs))
-	for _, input := range inputs {
-		attachment, err := client.uploadImage(ctx, input.data, input.mimeType, input.fileName)
-		if err != nil {
-			return nil, err
-		}
-		attachments = append(attachments, attachment)
-	}
-	return attachments, nil
+	return inputs, nil
 }
 
 // chatgptWebImageModelSlugs maps the image models this backend knows onto the

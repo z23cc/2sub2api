@@ -88,16 +88,23 @@ func newChatGPTWebClient(upstream HTTPUpstream, accessToken string, accountID in
 // conversation (with picture_v2 hint) → poll for image IDs → download.
 // Returns the raw image bytes and the conversation ID (for cleanup).
 //
-// attachments carry the images an edit
-// request wants changed; they are uploaded by the caller before this runs,
-// because an edit that cannot supply them must never fall through to a
-// prompt-only generation.
-func (c *chatgptWebClient) generateImage(ctx context.Context, prompt string, model string, attachments []chatgptWebAttachment) ([]byte, string, error) {
+// inputs carry the images an edit request wants changed. They are uploaded
+// here rather than by the caller because the file service only accepts a
+// request once bootstrap has supplied the client build/version and
+// chatRequirements the sentinel tokens; uploading before that answers 401.
+//
+// An upload failure is returned, never swallowed: continuing would send a
+// prompt-only turn and answer an edit with a brand-new picture.
+func (c *chatgptWebClient) generateImage(ctx context.Context, prompt string, model string, inputs []chatgptWebInputImage) ([]byte, string, error) {
 	if err := c.bootstrap(ctx); err != nil {
 		return nil, "", fmt.Errorf("chatgpt_web bootstrap: %w", err)
 	}
 	if err := c.chatRequirements(ctx); err != nil {
 		return nil, "", fmt.Errorf("chatgpt_web chat_requirements: %w", err)
+	}
+	attachments, err := c.uploadInputImages(ctx, inputs)
+	if err != nil {
+		return nil, "", err
 	}
 	conversationID, err := c.startImageConversation(ctx, prompt, model, attachments)
 	if err != nil {

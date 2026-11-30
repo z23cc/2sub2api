@@ -39,6 +39,32 @@ const (
 // fetch of a third-party URL, not part of the ChatGPT session.
 var chatgptWebInputImageClient = newSSRFSafeHTTPClient(chatgptWebInputImageTimeout)
 
+// chatgptWebInputImage is one image the caller wants edited, already resolved
+// to bytes but not yet uploaded.
+type chatgptWebInputImage struct {
+	Data     []byte
+	MimeType string
+	FileName string
+}
+
+// uploadInputImages uploads every input image for one request. It must run
+// after chatRequirements: the file service rejects a request that carries
+// neither the client build/version from bootstrap nor the sentinel tokens.
+func (c *chatgptWebClient) uploadInputImages(ctx context.Context, inputs []chatgptWebInputImage) ([]chatgptWebAttachment, error) {
+	if len(inputs) == 0 {
+		return nil, nil
+	}
+	attachments := make([]chatgptWebAttachment, 0, len(inputs))
+	for _, input := range inputs {
+		attachment, err := c.uploadImage(ctx, input.Data, input.MimeType, input.FileName)
+		if err != nil {
+			return nil, err
+		}
+		attachments = append(attachments, attachment)
+	}
+	return attachments, nil
+}
+
 // chatgptWebAttachment is one image already uploaded to the web interface's
 // file service, in the shape the conversation message refers to it by.
 type chatgptWebAttachment struct {

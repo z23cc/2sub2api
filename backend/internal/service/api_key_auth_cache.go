@@ -113,6 +113,11 @@ type APIKeyAuthGroupSnapshot struct {
 	ModelRoutingEnabled bool               `json:"model_routing_enabled"`
 	MCPXMLInject        bool               `json:"mcp_xml_inject"`
 
+	// 图片后端策略同样由网关转发路径读取（image backend router 决定候选后端与顺序），
+	// 必须随快照缓存：否则热路径拿到的 apiKey.Group.ImageBackendPolicy 恒为 nil，
+	// opt-in 的后端（如 chatgpt_web）永远不会进入候选。
+	ImageBackendPolicy map[string][]string `json:"image_backend_policy,omitempty"`
+
 	// 支持的模型系列（仅 antigravity 平台使用）
 	SupportedModelScopes []string `json:"supported_model_scopes,omitempty"`
 

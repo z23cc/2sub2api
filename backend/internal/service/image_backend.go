@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -100,6 +101,21 @@ func (p *ImageBackendPolicy) DisabledOrNil() []string {
 		return nil
 	}
 	return p.Disabled
+}
+
+func (p *ImageBackendPolicy) OrderOrNil() []string {
+	if p == nil {
+		return nil
+	}
+	return p.Order
+}
+
+func imageBackendIDs(backends []ImageBackend) []string {
+	ids := make([]string, 0, len(backends))
+	for _, backend := range backends {
+		ids = append(ids, backend.ID())
+	}
+	return ids
 }
 
 // --- Built-in backends ---
@@ -282,10 +298,22 @@ func policyContains(ids []string, target string) bool {
 // errors return to the handler's account-switch loop untouched.
 func (s *OpenAIGatewayService) forwardImagesViaRouter(ctx context.Context, c *gin.Context, account *Account, body []byte, parsed *OpenAIImagesRequest, channelMappedModel string, fields ChannelUsageFields) (*OpenAIForwardResult, error) {
 	var policy *ImageBackendPolicy
+	var groupID int64
 	if apiKey := getAPIKeyFromContext(c); apiKey != nil && apiKey.Group != nil {
+		groupID = apiKey.Group.ID
 		policy = parseImageBackendPolicy(apiKey.Group.ImageBackendPolicy)
 	}
 	candidates := s.imageBackendCandidates(account, parsed, policy)
+	// Which backends the router resolved is the only way to tell a policy that
+	// never arrived from one that ordered a backend out; log it once per request.
+	slog.Info("image_backend_router_candidates",
+		"account_id", account.ID,
+		"group_id", groupID,
+		"model", parsed.Model,
+		"policy_order", policy.OrderOrNil(),
+		"policy_disabled", policy.DisabledOrNil(),
+		"candidates", imageBackendIDs(candidates),
+	)
 	if len(candidates) == 0 {
 		return nil, fmt.Errorf("%w: account_type=%s", ErrNoImageBackendAvailable, account.Type)
 	}

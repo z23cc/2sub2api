@@ -25,6 +25,16 @@ func NewChatGPTWebImageBackend(svc *OpenAIGatewayService) ImageBackend {
 	return &chatgptWebImageBackend{svc: svc}
 }
 
+const (
+	// chatgptWebQuotaCooldown is how long an account stays off the web
+	// backend after it reports its image allowance spent. The web UI does
+	// not publish a reset time, so this is a conservative re-probe delay.
+	chatgptWebQuotaCooldown = time.Hour
+	// chatgptWebQuotaExhaustedReason is the last_error_code recorded on the
+	// account's web_image_gen quota window.
+	chatgptWebQuotaExhaustedReason = "chatgpt_web_quota_exhausted"
+)
+
 func (b *chatgptWebImageBackend) ID() string { return ImageBackendChatGPTWeb }
 
 // SupportsAccount returns true for OAuth / SetupToken accounts on OpenAI.
@@ -93,9 +103,19 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 			"error", err,
 			"duration_ms", time.Since(startTime).Milliseconds(),
 		)
-		// If the error looks like a plan/quota issue, signal fallback
-		// so the router tries the next backend.
+		// A quota refusal is this backend's own exhaustion, not the
+		// account's. Record it against web_image_gen so the account stops
+		// being scheduled for chatgpt_web while its other backends stay
+		// usable, then let the router try the next candidate.
 		if chatgptWebIsQuotaError(err) {
+			resetAt := time.Now().Add(chatgptWebQuotaCooldown)
+			if outcomeErr := b.svc.applyImageBackendOutcome(
+				WithImageBackendID(ctx, ImageBackendChatGPTWeb),
+				account, ImageErrQuotaExhausted, resetAt, chatgptWebQuotaExhaustedReason,
+			); outcomeErr != nil {
+				slog.Warn("chatgpt_web_quota_outcome_failed",
+					"account_id", account.ID, "error", outcomeErr)
+			}
 			return nil, ErrImageBackendFallback
 		}
 		return nil, err

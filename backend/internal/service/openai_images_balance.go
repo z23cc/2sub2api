@@ -74,8 +74,10 @@ func (s *OpenAIGatewayService) coolOpenAIImagesInsufficientBalance(ctx context.C
 	}
 	now := time.Now()
 	resetAt := now.Add(openAIImagesBalanceCooldown)
+	// The in-memory snapshot stays here: only this path refreshes the live
+	// account so the rest of the turn sees the cooldown immediately.
 	setAccountModelRateLimitSnapshot(account, openAIImageGenerationRateLimitKey, resetAt, openAIImagesBalanceRateLimitReason, now)
-	if err := s.accountRepo.SetModelRateLimit(ctx, account.ID, openAIImageGenerationRateLimitKey, resetAt, openAIImagesBalanceRateLimitReason); err != nil {
+	if err := s.applyImageBackendOutcome(ctx, account, ImageErrQuotaExhausted, resetAt, openAIImagesBalanceRateLimitReason); err != nil {
 		slog.Warn("openai_images_balance_cooldown_failed", "account_id", account.ID, "error", err)
 	}
 }

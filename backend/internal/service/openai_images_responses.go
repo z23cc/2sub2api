@@ -2098,7 +2098,10 @@ func (s *OpenAIGatewayService) coolOpenAIImagesOAuthTool(ctx context.Context, ac
 		}
 	}
 	resetAt := time.Now().Add(cooldown)
-	if err := s.accountRepo.SetModelRateLimit(stateCtx, account.ID, openAIImageGenerationRateLimitKey, resetAt, openAIImagesOAuthUnavailableReason); err != nil {
+	// stateCtx drops the request's values, so carry the backend attribution
+	// over from the live request context (stage-1 §1.2).
+	outcomeCtx := WithImageBackendID(stateCtx, imageBackendIDFromContext(ctx))
+	if err := s.applyImageBackendOutcome(outcomeCtx, account, ImageErrQuotaExhausted, resetAt, openAIImagesOAuthUnavailableReason); err != nil {
 		logger.LegacyPrintf("service.openai_gateway", "[OpenAI] Images OAuth tool cooldown write failed account_id=%d error=%v", account.ID, err)
 		return
 	}

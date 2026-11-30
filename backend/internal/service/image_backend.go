@@ -320,7 +320,10 @@ func (s *OpenAIGatewayService) forwardImagesViaRouter(ctx context.Context, c *gi
 	input := &ImageGenerateInput{Account: account, Body: body, Parsed: parsed, MappedModel: channelMappedModel, Fields: fields}
 	for _, backend := range candidates {
 		SetOpsImageBackend(c, backend.ID())
-		result, err := backend.Generate(ctx, c, input)
+		// Name the backend on the context so an upstream error handler
+		// deeper in the chain punishes this backend, not the account's
+		// image capability as a whole (stage-1 §1.2).
+		result, err := backend.Generate(WithImageBackendID(ctx, backend.ID()), c, input)
 		if errors.Is(err, ErrImageBackendFallback) {
 			continue
 		}

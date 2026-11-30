@@ -20,9 +20,10 @@ const (
 
 // Image quota kinds: what pool of upstream image entitlement a window tracks.
 const (
-	ImageQuotaKindCodexImage = "codex_image"
-	ImageQuotaKindAPIPayg    = "api_payg"
-	ImageQuotaKindWebImage   = "web_image_gen"
+	ImageQuotaKindCodexImage    = "codex_image"
+	ImageQuotaKindAPIPayg       = "api_payg"
+	ImageQuotaKindWebImage      = "web_image_gen"
+	ImageQuotaKindExcelBPSImage = "excel_bps_image"
 )
 
 const (
@@ -210,31 +211,6 @@ func (s *OpenAIGatewayService) observeImageQuotaSuccess(ctx context.Context, acc
 	}
 }
 
-// zeroImageQuota records an authoritative zero-remaining window after an
-// image quota/permission error. Best-effort, like the success path.
-func (s *RateLimitService) zeroImageQuota(ctx context.Context, account *Account, resetAt time.Time, lastErrorCode string) {
-	if s == nil || s.imageQuotaRepo == nil || account == nil {
-		return
-	}
-	backendID, quotaKind, ok := imageQuotaBackendForAccount(account, "")
-	if !ok {
-		return
-	}
-	remaining := 0
-	obs := ImageQuotaObservation{
-		AccountID:     account.ID,
-		BackendID:     backendID,
-		QuotaKind:     quotaKind,
-		WindowKind:    ImageQuotaWindowUnknown,
-		Remaining:     &remaining,
-		Source:        ImageQuotaSourceErrorHint,
-		Confidence:    ImageQuotaConfidenceAuthoritative,
-		LastErrorCode: lastErrorCode,
-	}
-	if !resetAt.IsZero() {
-		obs.ResetsAt = &resetAt
-	}
-	if err := s.imageQuotaRepo.UpsertImageQuotaWindow(ctx, obs); err != nil {
-		slog.Warn("image_quota_zero_failed", "account_id", account.ID, "backend_id", backendID, "error", err)
-	}
-}
+// Zeroing a window after an image error now goes through
+// applyImageBackendOutcome, which names the backend explicitly instead of
+// inferring it from the account type (stage-1 §1.2).

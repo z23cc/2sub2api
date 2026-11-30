@@ -114,3 +114,23 @@ func TestImageBackendGate_ToleratesMissingParsedRequest(t *testing.T) {
 	require.NotEmpty(t, gate.candidateIDs(gateAccount(805), "gpt-image-2"))
 	require.False(t, gate.allBackendsPaused(ctx, gateAccount(805), "gpt-image-2"))
 }
+
+// The shared account-level image cooldown reaches the scheduler through
+// the model rate-limit key list too, not only through the image gates.
+// In the router phase it must drop out there as well, or a codex refusal
+// still grounds the account under the generic "model_rate_limited" reason.
+func TestModelRateLimitKeys_DropImageCooldownInRouterPhase(t *testing.T) {
+	account := gateAccount(806)
+	account.Credentials = map[string]any{"model_mapping": map[string]any{"gpt-image-2": "gpt-image-2"}}
+
+	legacyCtx := WithOpenAIImagesEndpoint(WithOpenAIImageGenerationIntent(context.Background()))
+	require.Contains(t, account.modelRateLimitKeysForRequest(legacyCtx, "gpt-image-2"),
+		openAIImageGenerationRateLimitKey, "router off: the shared cooldown still applies")
+
+	svc := gateService(&gateQuotaRepo{})
+	gatedCtx := svc.WithImageBackendGate(legacyCtx, &Group{ID: 3, ImageBackendPolicy: map[string][]string{
+		"order": {ImageBackendChatGPTWeb},
+	}}, &OpenAIImagesRequest{Model: "gpt-image-2"})
+	require.NotContains(t, account.modelRateLimitKeysForRequest(gatedCtx, "gpt-image-2"),
+		openAIImageGenerationRateLimitKey, "router on: per-backend windows decide instead")
+}

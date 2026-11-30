@@ -96,7 +96,14 @@ func (a *Account) modelRateLimitKeysForRequest(ctx context.Context, requestedMod
 	case PlatformAntigravity:
 		return antigravityModelRateLimitKeys(a, modelKey)
 	case PlatformOpenAI:
-		if openAIImageGenerationRateLimitApplies(ctx, requestedModel, modelKey) && modelKey != openAIImageGenerationRateLimitKey {
+		// The shared account-level image cooldown is only a scheduling veto
+		// while the router is off. In the router phase the per-backend quota
+		// windows decide: that key was written by whichever backend failed,
+		// so letting it join the model keys would ground the account's other
+		// image backends with it.
+		if imageBackendGateFromContext(ctx) == nil &&
+			openAIImageGenerationRateLimitApplies(ctx, requestedModel, modelKey) &&
+			modelKey != openAIImageGenerationRateLimitKey {
 			keys = append(keys, openAIImageGenerationRateLimitKey)
 		}
 	case PlatformAnthropic:

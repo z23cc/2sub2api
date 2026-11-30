@@ -64,6 +64,31 @@ func (g *imageBackendGate) candidateIDs(account *Account, requestedModel string)
 	return imageBackendIDs(g.service.imageBackendCandidates(account, parsed, g.policy))
 }
 
+// servesIgnoringAccountModelMapping reports whether one of the candidate
+// backends serves this request without ever consulting the account's model
+// mapping, which makes that mapping the wrong thing to filter the account on.
+//
+// An OAuth account's model_mapping lists what its Codex upstream serves.
+// chatgpt_web does not go there: it drives the web interface and supplies the
+// slug itself (chatgptWebImageModelSlugs), so a mapping without the image model
+// says nothing about whether the account can draw. Letting it veto grounded 46
+// of group 3's 110 accounts in production — every one of them provisioned from
+// the same template, all usable through this backend.
+//
+// Only models this backend has an explicit slug for qualify; for anything else
+// the mapping is still the honest signal.
+func (g *imageBackendGate) servesIgnoringAccountModelMapping(account *Account, requestedModel string) bool {
+	if g == nil || !chatgptWebServesImageModel(requestedModel) {
+		return false
+	}
+	for _, id := range g.candidateIDs(account, requestedModel) {
+		if id == ImageBackendChatGPTWeb {
+			return true
+		}
+	}
+	return false
+}
+
 // allBackendsPaused reports whether every candidate backend's quota window
 // is exhausted. Unknown remaining never blocks (design decision D4), so an
 // account the gateway has learned nothing about stays schedulable.

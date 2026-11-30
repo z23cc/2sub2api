@@ -167,20 +167,39 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 	return result, nil
 }
 
+// chatgptWebImageModelSlugs maps the image models this backend knows onto the
+// web interface's own slug: it draws through "gpt-4o" in picture_v2 mode.
+//
+// Because the slug comes from here and never from the account, an OAuth
+// account's model_mapping — which describes what its Codex upstream serves —
+// says nothing about whether this backend can draw for it. See
+// imageBackendGate.servesIgnoringAccountModelMapping.
+var chatgptWebImageModelSlugs = map[string]string{
+	"gpt-image-2": "gpt-4o",
+	"gpt-image-1": "gpt-4o",
+	"dall-e-3":    "gpt-4o",
+	"dall-e-2":    "gpt-4o",
+}
+
+// chatgptWebServesImageModel reports whether this backend has an explicit web
+// slug for the model. Only those may bypass the account's model allowlist:
+// anything else reaches the web interface unchanged and fails there, which
+// would turn a clean 404 into a scheduled account and a wasted attempt.
+func chatgptWebServesImageModel(model string) bool {
+	_, ok := chatgptWebImageModelSlugs[strings.TrimSpace(model)]
+	return ok
+}
+
 // chatgptWebResolveModel maps the requested model to a ChatGPT web model slug.
 func chatgptWebResolveModel(requestModel, mappedModel string) string {
 	model := strings.TrimSpace(requestModel)
 	if mapped := strings.TrimSpace(mappedModel); mapped != "" {
 		model = mapped
 	}
-	// The web interface uses "gpt-4o" for image generation in picture_v2 mode.
-	// Map common API model names to the web slug.
-	switch model {
-	case "gpt-image-2", "gpt-image-1", "dall-e-3", "dall-e-2":
-		return "gpt-4o"
-	default:
-		return model
+	if slug, ok := chatgptWebImageModelSlugs[model]; ok {
+		return slug
 	}
+	return model
 }
 
 // chatgptWebBuildResponseBody constructs the OpenAI images API compatible

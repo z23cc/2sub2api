@@ -273,6 +273,9 @@ func registerOpsRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		ops.GET("/ai/probes", h.Admin.Ops.ListAIOpsProbes)
 		ops.POST("/ai/probes", h.Admin.Ops.CreateAIOpsProbe)
 
+		// Image backend health (per-backend success/failure/quota)
+		ops.GET("/image-backends/health", h.Admin.Ops.GetImageBackendHealth)
+
 		// Realtime ops signals
 		ops.GET("/concurrency", h.Admin.Ops.GetConcurrencyStats)
 		ops.GET("/user-concurrency", h.Admin.Ops.GetUserConcurrencyStats)

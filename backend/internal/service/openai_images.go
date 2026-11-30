@@ -654,6 +654,9 @@ func (s *OpenAIGatewayService) ForwardImages(
 		return nil, fmt.Errorf("SIWC does not support image generation; select Codex for this account")
 	}
 	ctx = s.withOpenAIImageResponseHeaderTimeout(ctx, c)
+	if backendID, _, ok := imageQuotaBackendForAccount(account, ""); ok {
+		SetOpsImageBackend(c, backendID)
+	}
 	if s.imageBackendRouterEnabled(ctx) {
 		return s.forwardImagesViaRouter(ctx, c, account, body, parsed, channelMappedModel, fields)
 	}

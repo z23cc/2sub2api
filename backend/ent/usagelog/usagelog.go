@@ -106,6 +106,8 @@ const (
 	FieldImageSizeSource = "image_size_source"
 	// FieldImageSizeBreakdown holds the string denoting the image_size_breakdown field in the database.
 	FieldImageSizeBreakdown = "image_size_breakdown"
+	// FieldImageBackend holds the string denoting the image_backend field in the database.
+	FieldImageBackend = "image_backend"
 	// FieldVideoCount holds the string denoting the video_count field in the database.
 	FieldVideoCount = "video_count"
 	// FieldVideoResolution holds the string denoting the video_resolution field in the database.
@@ -218,6 +220,7 @@ var Columns = []string{
 	FieldImageOutputSize,
 	FieldImageSizeSource,
 	FieldImageSizeBreakdown,
+	FieldImageBackend,
 	FieldVideoCount,
 	FieldVideoResolution,
 	FieldVideoDurationSeconds,
@@ -306,6 +309,8 @@ var (
 	ImageOutputSizeValidator func(string) error
 	// ImageSizeSourceValidator is a validator for the "image_size_source" field. It is called by the builders before save.
 	ImageSizeSourceValidator func(string) error
+	// ImageBackendValidator is a validator for the "image_backend" field. It is called by the builders before save.
+	ImageBackendValidator func(string) error
 	// DefaultVideoCount holds the default value on creation for the "video_count" field.
 	DefaultVideoCount int
 	// VideoResolutionValidator is a validator for the "video_resolution" field. It is called by the builders before save.
@@ -547,6 +552,11 @@ func ByImageOutputSize(opts ...sql.OrderTermOption) OrderOption {
 // ByImageSizeSource orders the results by the image_size_source field.
 func ByImageSizeSource(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldImageSizeSource, opts...).ToFunc()
+}
+
+// ByImageBackend orders the results by the image_backend field.
+func ByImageBackend(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldImageBackend, opts...).ToFunc()
 }
 
 // ByVideoCount orders the results by the video_count field.

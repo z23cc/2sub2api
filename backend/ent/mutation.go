@@ -54596,6 +54596,7 @@ type UsageLogMutation struct {
 	image_output_size            *string
 	image_size_source            *string
 	image_size_breakdown         *map[string]int
+	image_backend                *string
 	video_count                  *int
 	addvideo_count               *int
 	video_resolution             *string
@@ -57106,6 +57107,55 @@ func (m *UsageLogMutation) ResetImageSizeBreakdown() {
 	delete(m.clearedFields, usagelog.FieldImageSizeBreakdown)
 }
 
+// SetImageBackend sets the "image_backend" field.
+func (m *UsageLogMutation) SetImageBackend(s string) {
+	m.image_backend = &s
+}
+
+// ImageBackend returns the value of the "image_backend" field in the mutation.
+func (m *UsageLogMutation) ImageBackend() (r string, exists bool) {
+	v := m.image_backend
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldImageBackend returns the old "image_backend" field's value of the UsageLog entity.
+// If the UsageLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageLogMutation) OldImageBackend(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldImageBackend is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldImageBackend requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldImageBackend: %w", err)
+	}
+	return oldValue.ImageBackend, nil
+}
+
+// ClearImageBackend clears the value of the "image_backend" field.
+func (m *UsageLogMutation) ClearImageBackend() {
+	m.image_backend = nil
+	m.clearedFields[usagelog.FieldImageBackend] = struct{}{}
+}
+
+// ImageBackendCleared returns if the "image_backend" field was cleared in this mutation.
+func (m *UsageLogMutation) ImageBackendCleared() bool {
+	_, ok := m.clearedFields[usagelog.FieldImageBackend]
+	return ok
+}
+
+// ResetImageBackend resets all changes to the "image_backend" field.
+func (m *UsageLogMutation) ResetImageBackend() {
+	m.image_backend = nil
+	delete(m.clearedFields, usagelog.FieldImageBackend)
+}
+
 // SetVideoCount sets the "video_count" field.
 func (m *UsageLogMutation) SetVideoCount(i int) {
 	m.video_count = &i
@@ -57620,7 +57670,7 @@ func (m *UsageLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UsageLogMutation) Fields() []string {
-	fields := make([]string, 0, 53)
+	fields := make([]string, 0, 54)
 	if m.platform != nil {
 		fields = append(fields, usagelog.FieldPlatform)
 	}
@@ -57759,6 +57809,9 @@ func (m *UsageLogMutation) Fields() []string {
 	if m.image_size_breakdown != nil {
 		fields = append(fields, usagelog.FieldImageSizeBreakdown)
 	}
+	if m.image_backend != nil {
+		fields = append(fields, usagelog.FieldImageBackend)
+	}
 	if m.video_count != nil {
 		fields = append(fields, usagelog.FieldVideoCount)
 	}
@@ -57880,6 +57933,8 @@ func (m *UsageLogMutation) Field(name string) (ent.Value, bool) {
 		return m.ImageSizeSource()
 	case usagelog.FieldImageSizeBreakdown:
 		return m.ImageSizeBreakdown()
+	case usagelog.FieldImageBackend:
+		return m.ImageBackend()
 	case usagelog.FieldVideoCount:
 		return m.VideoCount()
 	case usagelog.FieldVideoResolution:
@@ -57995,6 +58050,8 @@ func (m *UsageLogMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldImageSizeSource(ctx)
 	case usagelog.FieldImageSizeBreakdown:
 		return m.OldImageSizeBreakdown(ctx)
+	case usagelog.FieldImageBackend:
+		return m.OldImageBackend(ctx)
 	case usagelog.FieldVideoCount:
 		return m.OldVideoCount(ctx)
 	case usagelog.FieldVideoResolution:
@@ -58339,6 +58396,13 @@ func (m *UsageLogMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetImageSizeBreakdown(v)
+		return nil
+	case usagelog.FieldImageBackend:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetImageBackend(v)
 		return nil
 	case usagelog.FieldVideoCount:
 		v, ok := value.(int)
@@ -58776,6 +58840,9 @@ func (m *UsageLogMutation) ClearedFields() []string {
 	if m.FieldCleared(usagelog.FieldImageSizeBreakdown) {
 		fields = append(fields, usagelog.FieldImageSizeBreakdown)
 	}
+	if m.FieldCleared(usagelog.FieldImageBackend) {
+		fields = append(fields, usagelog.FieldImageBackend)
+	}
 	if m.FieldCleared(usagelog.FieldVideoResolution) {
 		fields = append(fields, usagelog.FieldVideoResolution)
 	}
@@ -58867,6 +58934,9 @@ func (m *UsageLogMutation) ClearField(name string) error {
 		return nil
 	case usagelog.FieldImageSizeBreakdown:
 		m.ClearImageSizeBreakdown()
+		return nil
+	case usagelog.FieldImageBackend:
+		m.ClearImageBackend()
 		return nil
 	case usagelog.FieldVideoResolution:
 		m.ClearVideoResolution()
@@ -59025,6 +59095,9 @@ func (m *UsageLogMutation) ResetField(name string) error {
 		return nil
 	case usagelog.FieldImageSizeBreakdown:
 		m.ResetImageSizeBreakdown()
+		return nil
+	case usagelog.FieldImageBackend:
+		m.ResetImageBackend()
 		return nil
 	case usagelog.FieldVideoCount:
 		m.ResetVideoCount()

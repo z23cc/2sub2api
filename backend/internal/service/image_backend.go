@@ -115,7 +115,14 @@ func (b *openAIAPIImageBackend) SupportsAccount(account *Account) bool {
 }
 func (b *openAIAPIImageBackend) Generate(ctx context.Context, c *gin.Context, in *ImageGenerateInput) (*OpenAIForwardResult, error) {
 	result, err := b.svc.forwardOpenAIImagesAPIKey(ctx, c, in.Account, in.Body, in.Parsed, in.MappedModel, in.Fields)
+	stampImageBackendResult(result, b.ID())
 	return result, err
+}
+
+func stampImageBackendResult(result *OpenAIForwardResult, backendID string) {
+	if result != nil && result.ImageBackend == "" {
+		result.ImageBackend = backendID
+	}
 }
 
 type openAICodexImageBackend struct{ svc *OpenAIGatewayService }
@@ -133,6 +140,7 @@ func (b *openAICodexImageBackend) Generate(ctx context.Context, c *gin.Context, 
 	// them by upstream endpoint. The routed marker stops the forwarder
 	// from re-entering the ExcelBPS branch the router already ordered.
 	result, err := b.svc.forwardOpenAIImagesOAuth(withImageBackendRouted(ctx), c, in.Account, in.Parsed, in.MappedModel)
+	stampImageBackendResult(result, b.ID())
 	return result, err
 }
 
@@ -155,6 +163,7 @@ func (b *excelBPSImageBackend) Generate(ctx context.Context, c *gin.Context, in 
 	if fallback {
 		return nil, ErrImageBackendFallback
 	}
+	stampImageBackendResult(result, b.ID())
 	return result, err
 }
 
@@ -269,6 +278,7 @@ func (s *OpenAIGatewayService) forwardImagesViaRouter(ctx context.Context, c *gi
 	}
 	input := &ImageGenerateInput{Account: account, Body: body, Parsed: parsed, MappedModel: channelMappedModel, Fields: fields}
 	for _, backend := range candidates {
+		SetOpsImageBackend(c, backend.ID())
 		result, err := backend.Generate(ctx, c, input)
 		if errors.Is(err, ErrImageBackendFallback) {
 			continue

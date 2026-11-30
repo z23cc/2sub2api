@@ -77,6 +77,8 @@ type OpsInsertErrorLogInput struct {
 	Model       string
 	RequestPath string
 	Stream      bool
+	// ImageBackend is the image backend that handled this request, when known.
+	ImageBackend string
 	// InboundEndpoint is the normalized client-facing API endpoint path, e.g. /v1/chat/completions.
 	InboundEndpoint string
 	// UpstreamEndpoint is the normalized upstream endpoint path, e.g. /v1/responses.

@@ -365,6 +365,30 @@ export async function getConcurrencyStats(platform?: string, groupId?: number | 
   return data
 }
 
+export interface ImageBackendHealthItem {
+  backend_id: string
+  requests: number
+  images: number
+  failures: number
+  failed_accounts: number
+  top_error_type?: string
+  success_rate: number
+  duration_p50_ms: number
+  duration_p95_ms: number
+  remaining_total: number
+  exhausted_accounts: number
+}
+
+export interface ImageBackendHealthResponse {
+  window: string
+  items: ImageBackendHealthItem[]
+}
+
+export async function getImageBackendHealth(window: '1h' | '24h' | '7d' = '24h'): Promise<ImageBackendHealthResponse> {
+  const { data } = await apiClient.get<ImageBackendHealthResponse>('/admin/ops/image-backends/health', { params: { window } })
+  return data
+}
+
 export async function getUserConcurrencyStats(): Promise<OpsUserConcurrencyStatsResponse> {
   const { data } = await apiClient.get<OpsUserConcurrencyStatsResponse>('/admin/ops/user-concurrency')
   return data
@@ -1330,6 +1354,7 @@ export const opsAPI = {
   getErrorDistribution,
   getOpenAITokenStats,
   getConcurrencyStats,
+  getImageBackendHealth,
   getUserConcurrencyStats,
   getAccountAvailabilityStats,
   getRealtimeTrafficSummary,

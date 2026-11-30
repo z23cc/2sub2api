@@ -280,6 +280,11 @@ func ImageSizeSource(v string) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldImageSizeSource, v))
 }
 
+// ImageBackend applies equality check predicate on the "image_backend" field. It's identical to ImageBackendEQ.
+func ImageBackend(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldImageBackend, v))
+}
+
 // VideoCount applies equality check predicate on the "video_count" field. It's identical to VideoCountEQ.
 func VideoCount(v int) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldVideoCount, v))
@@ -2508,6 +2513,81 @@ func ImageSizeBreakdownIsNil() predicate.UsageLog {
 // ImageSizeBreakdownNotNil applies the NotNil predicate on the "image_size_breakdown" field.
 func ImageSizeBreakdownNotNil() predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldNotNull(FieldImageSizeBreakdown))
+}
+
+// ImageBackendEQ applies the EQ predicate on the "image_backend" field.
+func ImageBackendEQ(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldImageBackend, v))
+}
+
+// ImageBackendNEQ applies the NEQ predicate on the "image_backend" field.
+func ImageBackendNEQ(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNEQ(FieldImageBackend, v))
+}
+
+// ImageBackendIn applies the In predicate on the "image_backend" field.
+func ImageBackendIn(vs ...string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIn(FieldImageBackend, vs...))
+}
+
+// ImageBackendNotIn applies the NotIn predicate on the "image_backend" field.
+func ImageBackendNotIn(vs ...string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotIn(FieldImageBackend, vs...))
+}
+
+// ImageBackendGT applies the GT predicate on the "image_backend" field.
+func ImageBackendGT(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGT(FieldImageBackend, v))
+}
+
+// ImageBackendGTE applies the GTE predicate on the "image_backend" field.
+func ImageBackendGTE(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGTE(FieldImageBackend, v))
+}
+
+// ImageBackendLT applies the LT predicate on the "image_backend" field.
+func ImageBackendLT(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLT(FieldImageBackend, v))
+}
+
+// ImageBackendLTE applies the LTE predicate on the "image_backend" field.
+func ImageBackendLTE(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLTE(FieldImageBackend, v))
+}
+
+// ImageBackendContains applies the Contains predicate on the "image_backend" field.
+func ImageBackendContains(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldContains(FieldImageBackend, v))
+}
+
+// ImageBackendHasPrefix applies the HasPrefix predicate on the "image_backend" field.
+func ImageBackendHasPrefix(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldHasPrefix(FieldImageBackend, v))
+}
+
+// ImageBackendHasSuffix applies the HasSuffix predicate on the "image_backend" field.
+func ImageBackendHasSuffix(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldHasSuffix(FieldImageBackend, v))
+}
+
+// ImageBackendIsNil applies the IsNil predicate on the "image_backend" field.
+func ImageBackendIsNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIsNull(FieldImageBackend))
+}
+
+// ImageBackendNotNil applies the NotNil predicate on the "image_backend" field.
+func ImageBackendNotNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotNull(FieldImageBackend))
+}
+
+// ImageBackendEqualFold applies the EqualFold predicate on the "image_backend" field.
+func ImageBackendEqualFold(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEqualFold(FieldImageBackend, v))
+}
+
+// ImageBackendContainsFold applies the ContainsFold predicate on the "image_backend" field.
+func ImageBackendContainsFold(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldContainsFold(FieldImageBackend, v))
 }
 
 // VideoCountEQ applies the EQ predicate on the "video_count" field.

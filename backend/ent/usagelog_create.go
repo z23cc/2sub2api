@@ -623,6 +623,20 @@ func (_c *UsageLogCreate) SetImageSizeBreakdown(v map[string]int) *UsageLogCreat
 	return _c
 }
 
+// SetImageBackend sets the "image_backend" field.
+func (_c *UsageLogCreate) SetImageBackend(v string) *UsageLogCreate {
+	_c.mutation.SetImageBackend(v)
+	return _c
+}
+
+// SetNillableImageBackend sets the "image_backend" field if the given value is not nil.
+func (_c *UsageLogCreate) SetNillableImageBackend(v *string) *UsageLogCreate {
+	if v != nil {
+		_c.SetImageBackend(*v)
+	}
+	return _c
+}
+
 // SetVideoCount sets the "video_count" field.
 func (_c *UsageLogCreate) SetVideoCount(v int) *UsageLogCreate {
 	_c.mutation.SetVideoCount(v)
@@ -1004,6 +1018,11 @@ func (_c *UsageLogCreate) check() error {
 			return &ValidationError{Name: "image_size_source", err: fmt.Errorf(`ent: validator failed for field "UsageLog.image_size_source": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ImageBackend(); ok {
+		if err := usagelog.ImageBackendValidator(v); err != nil {
+			return &ValidationError{Name: "image_backend", err: fmt.Errorf(`ent: validator failed for field "UsageLog.image_backend": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.VideoCount(); !ok {
 		return &ValidationError{Name: "video_count", err: errors.New(`ent: missing required field "UsageLog.video_count"`)}
 	}
@@ -1217,6 +1236,10 @@ func (_c *UsageLogCreate) createSpec() (*UsageLog, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ImageSizeBreakdown(); ok {
 		_spec.SetField(usagelog.FieldImageSizeBreakdown, field.TypeJSON, value)
 		_node.ImageSizeBreakdown = value
+	}
+	if value, ok := _c.mutation.ImageBackend(); ok {
+		_spec.SetField(usagelog.FieldImageBackend, field.TypeString, value)
+		_node.ImageBackend = &value
 	}
 	if value, ok := _c.mutation.VideoCount(); ok {
 		_spec.SetField(usagelog.FieldVideoCount, field.TypeInt, value)
@@ -2196,6 +2219,24 @@ func (u *UsageLogUpsert) UpdateImageSizeBreakdown() *UsageLogUpsert {
 // ClearImageSizeBreakdown clears the value of the "image_size_breakdown" field.
 func (u *UsageLogUpsert) ClearImageSizeBreakdown() *UsageLogUpsert {
 	u.SetNull(usagelog.FieldImageSizeBreakdown)
+	return u
+}
+
+// SetImageBackend sets the "image_backend" field.
+func (u *UsageLogUpsert) SetImageBackend(v string) *UsageLogUpsert {
+	u.Set(usagelog.FieldImageBackend, v)
+	return u
+}
+
+// UpdateImageBackend sets the "image_backend" field to the value that was provided on create.
+func (u *UsageLogUpsert) UpdateImageBackend() *UsageLogUpsert {
+	u.SetExcluded(usagelog.FieldImageBackend)
+	return u
+}
+
+// ClearImageBackend clears the value of the "image_backend" field.
+func (u *UsageLogUpsert) ClearImageBackend() *UsageLogUpsert {
+	u.SetNull(usagelog.FieldImageBackend)
 	return u
 }
 
@@ -3286,6 +3327,27 @@ func (u *UsageLogUpsertOne) UpdateImageSizeBreakdown() *UsageLogUpsertOne {
 func (u *UsageLogUpsertOne) ClearImageSizeBreakdown() *UsageLogUpsertOne {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearImageSizeBreakdown()
+	})
+}
+
+// SetImageBackend sets the "image_backend" field.
+func (u *UsageLogUpsertOne) SetImageBackend(v string) *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetImageBackend(v)
+	})
+}
+
+// UpdateImageBackend sets the "image_backend" field to the value that was provided on create.
+func (u *UsageLogUpsertOne) UpdateImageBackend() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateImageBackend()
+	})
+}
+
+// ClearImageBackend clears the value of the "image_backend" field.
+func (u *UsageLogUpsertOne) ClearImageBackend() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearImageBackend()
 	})
 }
 
@@ -4557,6 +4619,27 @@ func (u *UsageLogUpsertBulk) UpdateImageSizeBreakdown() *UsageLogUpsertBulk {
 func (u *UsageLogUpsertBulk) ClearImageSizeBreakdown() *UsageLogUpsertBulk {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearImageSizeBreakdown()
+	})
+}
+
+// SetImageBackend sets the "image_backend" field.
+func (u *UsageLogUpsertBulk) SetImageBackend(v string) *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetImageBackend(v)
+	})
+}
+
+// UpdateImageBackend sets the "image_backend" field to the value that was provided on create.
+func (u *UsageLogUpsertBulk) UpdateImageBackend() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateImageBackend()
+	})
+}
+
+// ClearImageBackend clears the value of the "image_backend" field.
+func (u *UsageLogUpsertBulk) ClearImageBackend() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearImageBackend()
 	})
 }
 

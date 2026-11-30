@@ -954,6 +954,26 @@ func (_u *UsageLogUpdate) ClearImageSizeBreakdown() *UsageLogUpdate {
 	return _u
 }
 
+// SetImageBackend sets the "image_backend" field.
+func (_u *UsageLogUpdate) SetImageBackend(v string) *UsageLogUpdate {
+	_u.mutation.SetImageBackend(v)
+	return _u
+}
+
+// SetNillableImageBackend sets the "image_backend" field if the given value is not nil.
+func (_u *UsageLogUpdate) SetNillableImageBackend(v *string) *UsageLogUpdate {
+	if v != nil {
+		_u.SetImageBackend(*v)
+	}
+	return _u
+}
+
+// ClearImageBackend clears the value of the "image_backend" field.
+func (_u *UsageLogUpdate) ClearImageBackend() *UsageLogUpdate {
+	_u.mutation.ClearImageBackend()
+	return _u
+}
+
 // SetVideoCount sets the "video_count" field.
 func (_u *UsageLogUpdate) SetVideoCount(v int) *UsageLogUpdate {
 	_u.mutation.ResetVideoCount()
@@ -1210,6 +1230,11 @@ func (_u *UsageLogUpdate) check() error {
 	if v, ok := _u.mutation.ImageSizeSource(); ok {
 		if err := usagelog.ImageSizeSourceValidator(v); err != nil {
 			return &ValidationError{Name: "image_size_source", err: fmt.Errorf(`ent: validator failed for field "UsageLog.image_size_source": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ImageBackend(); ok {
+		if err := usagelog.ImageBackendValidator(v); err != nil {
+			return &ValidationError{Name: "image_backend", err: fmt.Errorf(`ent: validator failed for field "UsageLog.image_backend": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.VideoResolution(); ok {
@@ -1489,6 +1514,12 @@ func (_u *UsageLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ImageSizeBreakdownCleared() {
 		_spec.ClearField(usagelog.FieldImageSizeBreakdown, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ImageBackend(); ok {
+		_spec.SetField(usagelog.FieldImageBackend, field.TypeString, value)
+	}
+	if _u.mutation.ImageBackendCleared() {
+		_spec.ClearField(usagelog.FieldImageBackend, field.TypeString)
 	}
 	if value, ok := _u.mutation.VideoCount(); ok {
 		_spec.SetField(usagelog.FieldVideoCount, field.TypeInt, value)
@@ -2610,6 +2641,26 @@ func (_u *UsageLogUpdateOne) ClearImageSizeBreakdown() *UsageLogUpdateOne {
 	return _u
 }
 
+// SetImageBackend sets the "image_backend" field.
+func (_u *UsageLogUpdateOne) SetImageBackend(v string) *UsageLogUpdateOne {
+	_u.mutation.SetImageBackend(v)
+	return _u
+}
+
+// SetNillableImageBackend sets the "image_backend" field if the given value is not nil.
+func (_u *UsageLogUpdateOne) SetNillableImageBackend(v *string) *UsageLogUpdateOne {
+	if v != nil {
+		_u.SetImageBackend(*v)
+	}
+	return _u
+}
+
+// ClearImageBackend clears the value of the "image_backend" field.
+func (_u *UsageLogUpdateOne) ClearImageBackend() *UsageLogUpdateOne {
+	_u.mutation.ClearImageBackend()
+	return _u
+}
+
 // SetVideoCount sets the "video_count" field.
 func (_u *UsageLogUpdateOne) SetVideoCount(v int) *UsageLogUpdateOne {
 	_u.mutation.ResetVideoCount()
@@ -2879,6 +2930,11 @@ func (_u *UsageLogUpdateOne) check() error {
 	if v, ok := _u.mutation.ImageSizeSource(); ok {
 		if err := usagelog.ImageSizeSourceValidator(v); err != nil {
 			return &ValidationError{Name: "image_size_source", err: fmt.Errorf(`ent: validator failed for field "UsageLog.image_size_source": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ImageBackend(); ok {
+		if err := usagelog.ImageBackendValidator(v); err != nil {
+			return &ValidationError{Name: "image_backend", err: fmt.Errorf(`ent: validator failed for field "UsageLog.image_backend": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.VideoResolution(); ok {
@@ -3175,6 +3231,12 @@ func (_u *UsageLogUpdateOne) sqlSave(ctx context.Context) (_node *UsageLog, err 
 	}
 	if _u.mutation.ImageSizeBreakdownCleared() {
 		_spec.ClearField(usagelog.FieldImageSizeBreakdown, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ImageBackend(); ok {
+		_spec.SetField(usagelog.FieldImageBackend, field.TypeString, value)
+	}
+	if _u.mutation.ImageBackendCleared() {
+		_spec.ClearField(usagelog.FieldImageBackend, field.TypeString)
 	}
 	if value, ok := _u.mutation.VideoCount(); ok {
 		_spec.SetField(usagelog.FieldVideoCount, field.TypeInt, value)

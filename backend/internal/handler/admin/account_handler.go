@@ -3032,6 +3032,48 @@ func (h *AccountHandler) GetBatchUsage(c *gin.Context) {
 	})
 }
 
+// BatchImageQuotaRequest asks for the image allowance of a set of accounts.
+type BatchImageQuotaRequest struct {
+	AccountIDs []int64 `json:"account_ids" binding:"required"`
+	BackendID  string  `json:"backend_id"`
+}
+
+// GetBatchImageQuota 批量获取账号的出图配额与分组池概览。
+// 一次调用同时服务两处界面:账号表的「出图」列,以及列表上方的池子概览。
+// POST /api/v1/admin/accounts/image-quota/batch
+func (h *AccountHandler) GetBatchImageQuota(c *gin.Context) {
+	var req BatchImageQuotaRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	accountIDs := normalizeInt64IDList(req.AccountIDs)
+	if len(accountIDs) == 0 {
+		response.Success(c, gin.H{
+			"accounts": map[string]any{},
+			"summary":  service.ImageQuotaPoolSummary{BackendID: req.BackendID},
+		})
+		return
+	}
+	accounts, err := h.adminService.GetAccountsByIDs(c.Request.Context(), accountIDs)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	overview, err := h.openAIGatewayService.ImageQuotaOverview(c.Request.Context(), accounts, req.BackendID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	// Key the map by string so it survives JSON without the client having to
+	// parse numeric keys back into ids.
+	states := make(map[string]*service.AccountImageQuotaState, len(overview.Accounts))
+	for id, state := range overview.Accounts {
+		states[strconv.FormatInt(id, 10)] = state
+	}
+	response.Success(c, gin.H{"accounts": states, "summary": overview.Summary})
+}
+
 // SetSchedulableRequest represents the request body for setting schedulable status
 type SetSchedulableRequest struct {
 	Schedulable bool `json:"schedulable"`

@@ -103,7 +103,7 @@ func (h *AccountHandler) ScopedAdminKeyAccounts(c *gin.Context) {
 		return
 	}
 	// 用量接口逐账户按 accounts.usage.read 验权，通过后才交给原处理函数。
-	if (path == base+"/today-stats/batch" || path == base+"/usage/batch") && c.Request.Method == "POST" {
+	if (path == base+"/today-stats/batch" || path == base+"/usage/batch" || path == base+"/image-quota/batch") && c.Request.Method == "POST" {
 		h.scopedAdminBatchUsage(c, principal, path == base+"/usage/batch")
 		return
 	}

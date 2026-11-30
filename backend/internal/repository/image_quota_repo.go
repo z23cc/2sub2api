@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/lib/pq"
 )
 
 // UpsertImageQuotaWindow stores one passive image quota observation.
@@ -98,4 +99,41 @@ func (r *accountRepository) GetImageQuotaWindow(ctx context.Context, accountID i
 		return nil, err
 	}
 	return &w, nil
+}
+
+// ListImageQuotaWindows returns the current window for each of the given
+// accounts on one backend, keyed by account id.
+//
+// An account with no row is absent from the map rather than present with a
+// zero value: an unobserved window never blocks scheduling (design decision
+// D4), so "no row" means usable, not exhausted, and the caller must be able to
+// tell the two apart.
+func (r *accountRepository) ListImageQuotaWindows(ctx context.Context, accountIDs []int64, backendID string) (map[int64]*service.AccountImageQuotaWindow, error) {
+	if len(accountIDs) == 0 || backendID == "" {
+		return map[int64]*service.AccountImageQuotaWindow{}, nil
+	}
+	rows, err := r.sql.QueryContext(ctx, `
+		SELECT account_id, backend_id, quota_kind, window_kind, limit_total, remaining, used,
+			resets_at, window_started_at, observed_at, source, confidence, COALESCE(last_error_code, '')
+		FROM account_image_quota_windows
+		WHERE account_id = ANY($1) AND backend_id = $2`,
+		pq.Array(accountIDs), backendID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	windows := make(map[int64]*service.AccountImageQuotaWindow, len(accountIDs))
+	for rows.Next() {
+		var w service.AccountImageQuotaWindow
+		if err := rows.Scan(
+			&w.AccountID, &w.BackendID, &w.QuotaKind, &w.WindowKind, &w.LimitTotal, &w.Remaining, &w.Used,
+			&w.ResetsAt, &w.WindowStartedAt, &w.ObservedAt, &w.Source, &w.Confidence, &w.LastErrorCode,
+		); err != nil {
+			return nil, err
+		}
+		windows[w.AccountID] = &w
+	}
+	return windows, rows.Err()
 }

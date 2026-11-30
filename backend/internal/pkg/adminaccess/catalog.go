@@ -20,7 +20,7 @@ var definitions = []permissionDefinition{
 	{Permission{"lottery.read", "读取抽奖奖池与记录", "财务", "global"}, []string{"GET /lottery/settings", "GET /lottery/pools", "GET /lottery/records", "GET /lottery/ledger"}},
 	{Permission{"lottery.write", "管理抽奖奖池与奖品", "财务", "global"}, []string{"PUT /lottery/settings", "POST /lottery/pools", "PUT /lottery/pools/:id", "DELETE /lottery/pools/:id", "POST /lottery/pools/:id/prizes", "PUT /lottery/pools/:id/prizes/:prize_id", "DELETE /lottery/pools/:id/prizes/:prize_id"}},
 	{Permission{"accounts.read", "查看账户（脱敏）", "账户", "account"}, []string{"GET /accounts", "GET /accounts/:id", "GET /accounts/:id/models"}},
-	{Permission{"accounts.usage.read", "读取账户用量与额度", "账户", "account"}, []string{"POST /accounts/today-stats/batch", "GET /accounts/:id/stats", "POST /accounts/usage/batch"}},
+	{Permission{"accounts.usage.read", "读取账户用量与额度", "账户", "account"}, []string{"POST /accounts/today-stats/batch", "GET /accounts/:id/stats", "POST /accounts/usage/batch", "POST /accounts/image-quota/batch"}},
 	// refresh-token 只用 RT 换出 token、不碰已有账户，供管理平台在导入前换 token。
 	{Permission{"accounts.create", "创建账户", "账户", "account"}, []string{"POST /accounts", "POST /accounts/import/codex-session", "POST /openai/refresh-token"}},
 	{Permission{"accounts.update", "编辑名称与备注", "账户", "account"}, []string{"PUT /accounts/:id"}},

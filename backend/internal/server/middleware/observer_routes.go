@@ -55,6 +55,7 @@ var observerAccountRoutes = map[string]struct{}{
 	"GET /api/v1/admin/accounts/:id/usage":                           {},
 	"GET /api/v1/admin/accounts/:id/today-stats":                     {},
 	"POST /api/v1/admin/accounts/usage/batch":                        {},
+	"POST /api/v1/admin/accounts/image-quota/batch":                  {},
 	"POST /api/v1/admin/accounts/today-stats/batch":                  {},
 	"POST /api/v1/admin/accounts/:id/clear-rate-limit":               {},
 	"POST /api/v1/admin/accounts/:id/reset-quota":                    {},

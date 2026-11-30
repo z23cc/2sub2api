@@ -65,10 +65,13 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 		return nil, fmt.Errorf("chatgpt_web: access token: %w", err)
 	}
 
-	// Resolve proxy.
+	// Resolve proxy. egressProxyID stays zero when the request goes direct, so
+	// the proxy circuit is only ever told about a proxy that was actually used.
 	proxyURL := ""
+	var egressProxyID int64
 	if account.ProxyID != nil && account.Proxy != nil {
 		proxyURL = account.Proxy.URL()
+		egressProxyID = account.Proxy.ID
 	}
 
 	// Pick model: the web interface uses different model slugs.
@@ -87,6 +90,12 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 
 	client := newChatGPTWebClient(b.svc.httpUpstream, token, account.ID, account.Concurrency, proxyURL)
 	imageData, conversationID, err := client.generateImage(ctx, prompt, model)
+
+	// Tell the shared proxy circuit what this egress just did. A non-quota
+	// failure is not punished on the account, so without this a dead proxy kept
+	// its accounts fully schedulable and every request re-picked them for
+	// another dial timeout.
+	b.svc.observeChatGPTWebProxyOutcome(account, egressProxyID, err)
 
 	// Best-effort cleanup: delete the conversation so it doesn't clutter
 	// the account's history. Use a background context because the caller

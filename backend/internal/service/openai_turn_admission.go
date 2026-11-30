@@ -483,9 +483,14 @@ func (s *OpenAIGatewayService) admitOpenAITurnWithGroup(
 	if s.getOpenAIAccountModelTransientState().isBlocked(latest.ID, openAIAccountModelTransientModel(outboundModel), time.Now()) {
 		return nil, denyOpenAITurn("model_runtime_blocked")
 	}
-	if latest.IsOpenAI() && (latest.isRateLimitActiveForKey(outboundModel) ||
-		(openAIImageGenerationRateLimitApplies(ctx, outboundModel, outboundModel) &&
-			latest.isRateLimitActiveForKey(openAIImageGenerationRateLimitKey))) {
+	// In the router phase the per-backend gate above already ruled on image
+	// availability, so the account-level image cooldown must not deny the
+	// turn as well: it belongs to whichever backend failed, not to the
+	// account. The plain model cooldown still applies.
+	imageCooldownApplies := imageBackendGateFromContext(ctx) == nil &&
+		openAIImageGenerationRateLimitApplies(ctx, outboundModel, outboundModel) &&
+		latest.isRateLimitActiveForKey(openAIImageGenerationRateLimitKey)
+	if latest.IsOpenAI() && (latest.isRateLimitActiveForKey(outboundModel) || imageCooldownApplies) {
 		return nil, denyOpenAITurn("model_rate_limited")
 	}
 	if !latest.HasManagedOpenAIConnections() && s.openAICodexTicketBlocksAccount(latest, outboundModel) {

@@ -192,6 +192,10 @@ func (h *OpenAIGatewayHandler) Images(c *gin.Context) {
 	requestCtx := service.WithOpenAIImagesEndpoint(service.WithOpenAIImageGenerationIntent(c.Request.Context()))
 	requestCtx = parsed.WithModelAuthorization(requestCtx, channelMapping.MappedModel)
 	requestCtx = service.WithImageBillingModel(requestCtx, clientRequestedUsageFields(c, channelMapping, requestModel, ""))
+	// Carry the group's backend routing into scheduling, so an account is
+	// only ruled out when every backend this group would route it to is
+	// spent. A no-op while the image backend router is disabled.
+	requestCtx = h.gatewayService.WithImageBackendGate(requestCtx, apiKey.Group, parsed)
 
 	maxAccountSwitches := h.maxAccountSwitches
 	switchCount := 0

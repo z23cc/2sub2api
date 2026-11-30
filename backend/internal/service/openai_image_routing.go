@@ -75,6 +75,16 @@ func openAIImageRequestRejection(ctx context.Context, account *Account, requeste
 	if !account.IsModelSupported(model) || account.modelCapabilityRejectedForRequest(ctx, model) {
 		return "image_model_not_supported"
 	}
+	// Router phase: availability is per backend, so the account is only out
+	// when every backend this group routes it to is spent. The legacy
+	// account-level cooldown no longer vetoes here — it was written by
+	// whichever backend failed and would ground the others with it.
+	if gate := imageBackendGateFromContext(ctx); gate != nil {
+		if gate.allBackendsPaused(ctx, account, model) {
+			return "image_quota_exhausted"
+		}
+		return ""
+	}
 	if account.isModelRateLimitedWithContext(WithOpenAIImageGenerationIntent(ctx), model) {
 		return "image_model_rate_limited"
 	}

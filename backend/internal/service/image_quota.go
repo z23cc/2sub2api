@@ -126,6 +126,12 @@ func (s *OpenAIGatewayService) imageQuotaBlocksAccount(ctx context.Context, acco
 	if s == nil || s.imageQuotaRepo == nil || account == nil || !s.imageBackendRouterEnabled(ctx) {
 		return false
 	}
+	// When the request carries a routing gate, ask it instead: it weighs
+	// every backend the group would route to, where this path only ever
+	// read the codex window regardless of the group's policy.
+	if gate := imageBackendGateFromContext(ctx); gate != nil {
+		return gate.allBackendsPaused(ctx, account, "")
+	}
 	backendID, quotaKind, ok := imageQuotaBackendForAccount(account, "")
 	if !ok {
 		return false

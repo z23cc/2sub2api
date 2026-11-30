@@ -33,6 +33,9 @@ const (
 	// chatgptWebQuotaExhaustedReason is the last_error_code recorded on the
 	// account's web_image_gen quota window.
 	chatgptWebQuotaExhaustedReason = "chatgpt_web_quota_exhausted"
+	// chatgptWebOutputFormat is what the web interface returns; the
+	// download step hands back a PNG.
+	chatgptWebOutputFormat = "png"
 )
 
 func (b *chatgptWebImageBackend) ID() string { return ImageBackendChatGPTWeb }
@@ -134,7 +137,7 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 	)
 
 	// Build and write the OpenAI-compatible JSON response to the client.
-	body := chatgptWebBuildResponseBody(imageData, in.Parsed.Prompt)
+	body := chatgptWebBuildResponseBody(imageData, in.Parsed.Prompt, in.Parsed.ResponseFormat)
 	c.Header("Content-Type", "application/json")
 	c.Data(http.StatusOK, "application/json", body)
 
@@ -170,7 +173,12 @@ func chatgptWebResolveModel(requestModel, mappedModel string) string {
 
 // chatgptWebBuildResponseBody constructs the OpenAI images API compatible
 // JSON response from raw image bytes.
-func chatgptWebBuildResponseBody(imageData []byte, prompt string) []byte {
+//
+// responseFormat "url" follows the Codex path: the image becomes a data
+// URI under "url" and "b64_json" is dropped, because the web backend has
+// nowhere to host a file. Anything else keeps b64_json, which is also the
+// API default when the client asks for nothing.
+func chatgptWebBuildResponseBody(imageData []byte, prompt, responseFormat string) []byte {
 	b64 := base64.StdEncoding.EncodeToString(imageData)
 	responseBody := map[string]any{
 		"created": time.Now().Unix(),
@@ -182,6 +190,11 @@ func chatgptWebBuildResponseBody(imageData []byte, prompt string) []byte {
 		},
 	}
 	body, _ := json.Marshal(responseBody)
+	if strings.EqualFold(strings.TrimSpace(responseFormat), "url") {
+		// The web backend always produces PNG; reuse the shared converter
+		// so both backends answer a url request identically.
+		body = codexDirectImageURL(body, "data.0.", chatgptWebOutputFormat)
+	}
 	return body
 }
 

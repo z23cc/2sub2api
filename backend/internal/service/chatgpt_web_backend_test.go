@@ -3,7 +3,11 @@
 package service
 
 import (
+	"encoding/base64"
+	"strings"
 	"testing"
+
+	"github.com/tidwall/gjson"
 
 	"github.com/stretchr/testify/require"
 )
@@ -92,12 +96,34 @@ func TestChatGPTWebResolveModel(t *testing.T) {
 }
 
 func TestChatGPTWebBuildResponseBody(t *testing.T) {
-	body := chatgptWebBuildResponseBody([]byte("fake-png-data"), "draw a cat")
+	body := chatgptWebBuildResponseBody([]byte("fake-png-data"), "draw a cat", "")
 	require.Contains(t, string(body), `"b64_json"`)
 	require.Contains(t, string(body), `"revised_prompt"`)
 	require.Contains(t, string(body), `"created"`)
 	require.Contains(t, string(body), `"data"`)
 	require.Contains(t, string(body), "draw a cat")
+	require.NotContains(t, string(body), `"url"`, "b64_json is the default shape")
+
+	// b64_json stays the shape when the client asks for it explicitly.
+	body = chatgptWebBuildResponseBody([]byte("fake-png-data"), "draw a cat", "b64_json")
+	require.Contains(t, string(body), `"b64_json"`)
+	require.NotContains(t, string(body), `"url"`)
+}
+
+// A client asking for url must not silently receive b64_json: it reads
+// data[0].url and would get nothing. The web backend cannot host a file,
+// so it answers with a data URI, exactly as the Codex path does.
+func TestChatGPTWebBuildResponseBody_URLFormat(t *testing.T) {
+	for _, format := range []string{"url", "URL", " url "} {
+		body := chatgptWebBuildResponseBody([]byte("fake-png-data"), "draw a cat", format)
+		url := gjson.GetBytes(body, "data.0.url").String()
+		require.True(t, strings.HasPrefix(url, "data:image/png;base64,"), "format %q gave %q", format, url)
+		require.Equal(t, base64.StdEncoding.EncodeToString([]byte("fake-png-data")),
+			strings.TrimPrefix(url, "data:image/png;base64,"))
+		require.False(t, gjson.GetBytes(body, "data.0.b64_json").Exists(),
+			"url mode drops b64_json, as the Codex path does")
+		require.Equal(t, "draw a cat", gjson.GetBytes(body, "data.0.revised_prompt").String())
+	}
 }
 
 func TestChatGPTWebIsQuotaError(t *testing.T) {

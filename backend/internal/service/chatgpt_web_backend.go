@@ -118,7 +118,12 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 			}
 			return nil, ErrImageBackendFallback
 		}
-		return nil, err
+		// Everything else here — PoW, sentinel, transport, an unexpected
+		// upstream shape — is this backend being flaky, not the account
+		// being at fault. Hand the request on rather than punishing the
+		// account or failing the client outright; with no other candidate
+		// the handler moves to the next account.
+		return nil, ErrImageBackendFallback
 	}
 
 	slog.Info("chatgpt_web_generate_success",

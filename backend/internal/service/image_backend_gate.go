@@ -1,9 +1,6 @@
 package service
 
-import (
-	"context"
-	"time"
-)
+import "context"
 
 // imageBackendGate answers one question for the router phase: has this
 // account run out of *every* image backend this group would route it to?
@@ -81,14 +78,14 @@ func (g *imageBackendGate) allBackendsPaused(ctx context.Context, account *Accou
 	if len(ids) == 0 {
 		return false
 	}
-	now := time.Now()
 	for _, id := range ids {
 		quotaKind := imageQuotaKindForBackend(id)
 		if quotaKind == "" {
 			return false
 		}
-		window, err := g.service.imageQuotaRepo.GetImageQuotaWindow(ctx, account.ID, id, quotaKind)
-		if err != nil || !ImageQuotaExhausted(window, now) {
+		// Through the memoized read: candidate filtering runs per pool
+		// account per request, so this must not be a query per account.
+		if !g.service.imageQuotaWindowBlocked(ctx, account.ID, id, quotaKind) {
 			// One usable backend is enough to keep the account schedulable.
 			return false
 		}

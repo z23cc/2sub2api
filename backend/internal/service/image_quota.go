@@ -136,7 +136,18 @@ func (s *OpenAIGatewayService) imageQuotaBlocksAccount(ctx context.Context, acco
 	if !ok {
 		return false
 	}
-	key := imageQuotaCacheKey{accountID: account.ID, backendID: backendID, quotaKind: quotaKind}
+	return s.imageQuotaWindowBlocked(ctx, account.ID, backendID, quotaKind)
+}
+
+// imageQuotaWindowBlocked reports whether one account/backend window is
+// authoritatively exhausted, memoized for imageQuotaBlockCacheTTL. Every
+// scheduling read goes through here: candidate filtering runs per pool
+// account per request, so an uncached read would be a query per account.
+func (s *OpenAIGatewayService) imageQuotaWindowBlocked(ctx context.Context, accountID int64, backendID, quotaKind string) bool {
+	if s == nil || s.imageQuotaRepo == nil || backendID == "" || quotaKind == "" {
+		return false
+	}
+	key := imageQuotaCacheKey{accountID: accountID, backendID: backendID, quotaKind: quotaKind}
 	now := time.Now()
 	s.imageQuotaCacheMu.Lock()
 	if entry, hit := s.imageQuotaCache[key]; hit && now.Before(entry.expiresAt) {
@@ -145,7 +156,7 @@ func (s *OpenAIGatewayService) imageQuotaBlocksAccount(ctx context.Context, acco
 	}
 	s.imageQuotaCacheMu.Unlock()
 
-	window, err := s.imageQuotaRepo.GetImageQuotaWindow(ctx, account.ID, backendID, quotaKind)
+	window, err := s.imageQuotaRepo.GetImageQuotaWindow(ctx, accountID, backendID, quotaKind)
 	blocked := err == nil && ImageQuotaExhausted(window, now)
 
 	s.imageQuotaCacheMu.Lock()

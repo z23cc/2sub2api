@@ -85,6 +85,20 @@ func imageQuotaKindForBackend(backendID string) string {
 	}
 }
 
+// imageBackendUsesLegacyCooldown reports whether a punishment on this
+// backend also belongs in the account-level openai:image_generation key.
+//
+// That key holds a single reset_at shared by every backend, and it exists
+// only to keep the router-off path behaving as before. The router-off
+// path never reaches chatgpt_web, so writing it from there would buy
+// nothing and cost a lot: a short web cooldown would overwrite codex's
+// longer plan-forbidden cooldown, and the account's codex path would be
+// grounded on every non-gated route — the mirror of the bug this work
+// removes.
+func imageBackendUsesLegacyCooldown(backendID string) bool {
+	return backendID != ImageBackendChatGPTWeb
+}
+
 // resolveImageOutcomeBackend names the backend a punishment applies to.
 // The router puts it on the context; without it — the router is disabled,
 // or this is a legacy path — we keep today's account-type inference, so
@@ -139,6 +153,14 @@ func applyImageBackendOutcome(
 			slog.Warn("image_backend_outcome_window_failed",
 				"account_id", account.ID, "backend_id", backendID, "error", err)
 		}
+	}
+	if !imageBackendUsesLegacyCooldown(backendID) {
+		slog.Info("image_backend_outcome",
+			"account_id", account.ID, "backend_id", backendID,
+			"class", string(class), "reason", reason, "reset_at", resetAt,
+			"legacy_cooldown", false,
+		)
+		return nil
 	}
 	if err := accountRepo.SetModelRateLimit(ctx, account.ID, openAIImageGenerationRateLimitKey, resetAt, reason); err != nil {
 		return err

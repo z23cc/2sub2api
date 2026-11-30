@@ -377,6 +377,28 @@ func (h *OpenAIGatewayHandler) Images(c *gin.Context) {
 					)
 					return
 				}
+				// Every backend this group routes to declined for this
+				// account — spent quota, or none supports the request. That
+				// is a routing fact, not an upstream failure: no call was
+				// made, so move to the next account and punish nothing.
+				if errors.Is(err, service.ErrNoImageBackendAvailable) {
+					if service.OpenAIImagesJSONKeepaliveAdjustedWrittenSize(c) != writerSizeBeforeForward {
+						reqLog.Warn("openai.images.no_backend_skipped_after_flush", zap.Int64("account_id", account.ID))
+						return
+					}
+					failedAccountIDs[account.ID] = struct{}{}
+					if switchCount >= maxAccountSwitches {
+						h.handleFailoverExhaustedSimple(c, http.StatusServiceUnavailable, streamStarted)
+						return
+					}
+					switchCount++
+					reqLog.Warn("openai.images.no_backend_switching_account",
+						zap.Int64("account_id", account.ID),
+						zap.Int("switch_count", switchCount),
+						zap.Error(err),
+					)
+					continue
+				}
 				var failoverErr *service.UpstreamFailoverError
 				if errors.As(err, &failoverErr) {
 					h.gatewayService.ReportOpenAIAccountScheduleResult(account, openAIAccountScheduleModel(c, account, requestModel, false, result), false, nil, err)

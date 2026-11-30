@@ -155,3 +155,50 @@ func TestChatGPTWebQuotaError_RecordsWebWindowOnly(t *testing.T) {
 	require.NotEqual(t, ImageBackendOpenAICodexDirect, quota.upserts[0].BackendID,
 		"a web refusal must never be attributed to codex")
 }
+
+// The router names the backend on the request context; account-state
+// writes happen on a derived context built by openAIAccountStateContext.
+// That derivation must keep values, or every punishment silently falls
+// back to the codex inference.
+func TestImageBackendID_SurvivesAccountStateContext(t *testing.T) {
+	ctx := WithImageBackendID(context.Background(), ImageBackendExcelBPS)
+	stateCtx, cancel := openAIAccountStateContext(ctx)
+	defer cancel()
+
+	require.Equal(t, ImageBackendExcelBPS, imageBackendIDFromContext(stateCtx),
+		"account-state context must carry backend attribution")
+}
+
+// chatgpt_web must not write the shared account-level cooldown: that key
+// holds one reset_at for every backend, so a short web cooldown would
+// overwrite codex's longer plan-forbidden one and ground codex.
+func TestApplyImageBackendOutcome_WebBackendSkipsLegacyCooldown(t *testing.T) {
+	accounts := &modelNotFoundAccountRepoStub{}
+	quota := &fakeImageQuotaRepo{}
+	svc := &OpenAIGatewayService{accountRepo: accounts, imageQuotaRepo: quota}
+
+	require.NoError(t, svc.applyImageBackendOutcome(
+		WithImageBackendID(context.Background(), ImageBackendChatGPTWeb),
+		outcomeAccount(721), ImageErrQuotaExhausted, time.Now().Add(time.Hour), "web_spent",
+	))
+
+	require.Len(t, quota.upserts, 1, "the web window is still recorded")
+	require.Equal(t, ImageBackendChatGPTWeb, quota.upserts[0].BackendID)
+	require.Empty(t, accounts.modelRateLimitCalls,
+		"the shared account-level cooldown belongs to router-off backends only")
+}
+
+// Codex keeps writing it, because the router-off path reads it.
+func TestApplyImageBackendOutcome_CodexKeepsLegacyCooldown(t *testing.T) {
+	accounts := &modelNotFoundAccountRepoStub{}
+	quota := &fakeImageQuotaRepo{}
+	svc := &OpenAIGatewayService{accountRepo: accounts, imageQuotaRepo: quota}
+
+	require.NoError(t, svc.applyImageBackendOutcome(
+		WithImageBackendID(context.Background(), ImageBackendOpenAICodexDirect),
+		outcomeAccount(722), ImageErrPlanForbidden, time.Now().Add(6*time.Hour), openAIImagePlanForbiddenReason,
+	))
+
+	require.Len(t, quota.upserts, 1)
+	require.Len(t, accounts.modelRateLimitCalls, 1)
+}

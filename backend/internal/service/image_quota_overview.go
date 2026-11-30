@@ -21,9 +21,19 @@ type AccountImageQuotaState struct {
 	Confidence string `json:"confidence,omitempty"`
 	// LastErrorCode is why the window was opened, e.g. chatgpt_web_quota_exhausted.
 	LastErrorCode string `json:"last_error_code,omitempty"`
+	// WindowStartedAt is when the current allowance window opened, for an
+	// account that still has room in it.
+	WindowStartedAt *time.Time `json:"window_started_at,omitempty"`
 	// Availability is the single word the table shows: available, cooling,
 	// disabled or blocked.
 	Availability string `json:"availability"`
+	// DisabledReason distinguishes an account the operator switched off from
+	// one the gateway errored out. It is taken straight from the account's
+	// status: we have no structured record of *why* it errored, so nothing
+	// here may claim a cause the data does not prove.
+	DisabledReason string `json:"disabled_reason,omitempty"`
+	// ErrorMessage is passed through verbatim for a disabled account.
+	ErrorMessage string `json:"error_message,omitempty"`
 }
 
 const (
@@ -50,10 +60,20 @@ type ImageQuotaPoolSummary struct {
 	Blocked     int                       `json:"blocked"`
 	NextResetAt *time.Time                `json:"next_reset_at,omitempty"`
 	Recovery    []ImageQuotaRecoveryPoint `json:"recovery"`
+	// Eligible is false when the group does not route this backend at all, in
+	// which case the counts describe nothing the group can actually use and
+	// the panel should not be shown.
+	Eligible bool `json:"eligible"`
 }
 
 // ImageQuotaOverview is one response serving both views: the per-account rows
 // the accounts table renders, and the pool summary above it.
+//
+// Accounts holds one entry per account this backend can serve, always — an
+// entry whose Used and ResetsAt are absent has simply never been observed,
+// which means usable. An account missing from the map is one the backend
+// cannot serve at all (wrong platform or credential type), and the table shows
+// nothing for it rather than a state it does not have.
 type ImageQuotaOverview struct {
 	Accounts map[int64]*AccountImageQuotaState `json:"accounts"`
 	Summary  ImageQuotaPoolSummary             `json:"summary"`
@@ -69,10 +89,15 @@ var imageQuotaRecoveryHorizons = []time.Duration{
 // BuildImageQuotaOverview turns the accounts and their quota windows into what
 // the admin UI shows. It takes already-loaded accounts so the caller controls
 // scoping (a group, a page, a filter) and this stays a pure function.
-func BuildImageQuotaOverview(accounts []*Account, windows map[int64]*AccountImageQuotaWindow, backendID string, now time.Time) *ImageQuotaOverview {
+//
+// supports decides which accounts this backend can serve at all; a nil func
+// accepts every account. Counting an account the backend could never serve
+// would inflate "available" in a mixed group, where most accounts are not
+// OpenAI OAuth at all.
+func BuildImageQuotaOverview(accounts []*Account, windows map[int64]*AccountImageQuotaWindow, backendID string, now time.Time, supports func(*Account) bool) *ImageQuotaOverview {
 	overview := &ImageQuotaOverview{
 		Accounts: make(map[int64]*AccountImageQuotaState, len(accounts)),
-		Summary:  ImageQuotaPoolSummary{BackendID: backendID, Total: len(accounts)},
+		Summary:  ImageQuotaPoolSummary{BackendID: backendID, Eligible: true},
 	}
 	resetTimes := make([]time.Time, 0, len(accounts))
 
@@ -80,11 +105,16 @@ func BuildImageQuotaOverview(accounts []*Account, windows map[int64]*AccountImag
 		if account == nil {
 			continue
 		}
+		if supports != nil && !supports(account) {
+			continue
+		}
+		overview.Summary.Total++
 		state := &AccountImageQuotaState{AccountID: account.ID, BackendID: backendID}
 		if window := windows[account.ID]; window != nil {
 			state.Used = window.Used
 			state.Remaining = window.Remaining
 			state.ResetsAt = window.ResetsAt
+			state.WindowStartedAt = window.WindowStartedAt
 			state.Confidence = window.Confidence
 			state.LastErrorCode = window.LastErrorCode
 		}
@@ -92,6 +122,8 @@ func BuildImageQuotaOverview(accounts []*Account, windows map[int64]*AccountImag
 		switch {
 		case !account.IsActive():
 			state.Availability = ImageQuotaAvailabilityDisabled
+			state.DisabledReason = account.Status
+			state.ErrorMessage = account.ErrorMessage
 			overview.Summary.Disabled++
 		case account.TempUnschedulableUntil != nil && account.TempUnschedulableUntil.After(now):
 			state.Availability = ImageQuotaAvailabilityBlocked
@@ -146,12 +178,13 @@ func (s *OpenAIGatewayService) ImageQuotaOverview(ctx context.Context, accounts 
 		backendID = ImageBackendChatGPTWeb
 	}
 	now := time.Now()
+	supports := s.imageBackendSupportsAccount(backendID)
 	if s == nil || s.imageQuotaRepo == nil || len(accounts) == 0 {
-		return BuildImageQuotaOverview(accounts, nil, backendID, now), nil
+		return BuildImageQuotaOverview(accounts, nil, backendID, now, supports), nil
 	}
 	lister, ok := s.imageQuotaRepo.(ImageQuotaOverviewLister)
 	if !ok {
-		return BuildImageQuotaOverview(accounts, nil, backendID, now), nil
+		return BuildImageQuotaOverview(accounts, nil, backendID, now, supports), nil
 	}
 	ids := make([]int64, 0, len(accounts))
 	for _, account := range accounts {
@@ -163,5 +196,46 @@ func (s *OpenAIGatewayService) ImageQuotaOverview(ctx context.Context, accounts 
 	if err != nil {
 		return nil, err
 	}
-	return BuildImageQuotaOverview(accounts, windows, backendID, now), nil
+	return BuildImageQuotaOverview(accounts, windows, backendID, now, supports), nil
+}
+
+// imageBackendSupportsAccount returns the backend's own eligibility test, so
+// the overview counts exactly the accounts the router would consider rather
+// than a copy of that rule that can drift from it.
+func (s *OpenAIGatewayService) imageBackendSupportsAccount(backendID string) func(*Account) bool {
+	if s == nil {
+		return nil
+	}
+	registry := s.defaultImageBackendRegistry()
+	if registry == nil {
+		return nil
+	}
+	backend, ok := registry.Get(backendID)
+	if !ok || backend == nil {
+		return nil
+	}
+	return backend.SupportsAccount
+}
+
+// GroupRoutesImageBackend reports whether the group's policy orders this
+// backend at all. A group that does not route it has no pool to show.
+func GroupRoutesImageBackend(group *Group, backendID string) bool {
+	if group == nil {
+		return false
+	}
+	policy := parseImageBackendPolicy(group.ImageBackendPolicy)
+	if policy == nil {
+		return false
+	}
+	for _, disabled := range policy.Disabled {
+		if disabled == backendID {
+			return false
+		}
+	}
+	// chatgpt_web is opt-in, so presence in the order list is what enables it;
+	// the other backends are candidates unless disabled.
+	if backendID == ImageBackendChatGPTWeb {
+		return policyContains(policy.Order, backendID)
+	}
+	return true
 }

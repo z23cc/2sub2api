@@ -28,7 +28,7 @@ func TestOverview_NoWindowMeansAvailable(t *testing.T) {
 	now := time.Now()
 	accounts := []*Account{quotaAccount(1), quotaAccount(2)}
 
-	overview := BuildImageQuotaOverview(accounts, nil, ImageBackendChatGPTWeb, now)
+	overview := BuildImageQuotaOverview(accounts, nil, ImageBackendChatGPTWeb, now, nil)
 
 	require.Equal(t, 2, overview.Summary.Total)
 	require.Equal(t, 2, overview.Summary.Available)
@@ -55,7 +55,7 @@ func TestOverview_CountsEachStateSeparately(t *testing.T) {
 	}
 
 	overview := BuildImageQuotaOverview(
-		[]*Account{cooling, available, disabled, blocked}, windows, ImageBackendChatGPTWeb, now)
+		[]*Account{cooling, available, disabled, blocked}, windows, ImageBackendChatGPTWeb, now, nil)
 
 	require.Equal(t, 4, overview.Summary.Total)
 	require.Equal(t, 1, overview.Summary.Cooling)
@@ -88,7 +88,7 @@ func TestOverview_RecoveryTimelineIsCumulative(t *testing.T) {
 	}
 	accounts = append(accounts, quotaAccount(200)) // no window: usable now
 
-	overview := BuildImageQuotaOverview(accounts, windows, ImageBackendChatGPTWeb, now)
+	overview := BuildImageQuotaOverview(accounts, windows, ImageBackendChatGPTWeb, now, nil)
 
 	require.Equal(t, 1, overview.Summary.Available)
 	require.Equal(t, 5, overview.Summary.Cooling)
@@ -114,7 +114,7 @@ func TestOverview_RecoveryExcludesDisabledAndBlocked(t *testing.T) {
 	blocked := quotaAccount(302)
 	blocked.TempUnschedulableUntil = &blockedUntil
 
-	overview := BuildImageQuotaOverview([]*Account{disabled, blocked}, nil, ImageBackendChatGPTWeb, now)
+	overview := BuildImageQuotaOverview([]*Account{disabled, blocked}, nil, ImageBackendChatGPTWeb, now, nil)
 
 	for _, point := range overview.Summary.Recovery {
 		require.Equal(t, 0, point.Cumulative,
@@ -130,7 +130,7 @@ func TestOverview_NeverFabricatesALimit(t *testing.T) {
 	require.Nil(t, window.LimitTotal, "precondition: production rows carry no limit")
 
 	overview := BuildImageQuotaOverview([]*Account{quotaAccount(1)}, map[int64]*AccountImageQuotaWindow{1: window},
-		ImageBackendChatGPTWeb, now)
+		ImageBackendChatGPTWeb, now, nil)
 
 	state := overview.Accounts[1]
 	require.Equal(t, 3, *state.Used)
@@ -141,11 +141,60 @@ func TestOverview_NeverFabricatesALimit(t *testing.T) {
 
 func TestOverview_DefaultsBackendAndToleratesNilAccounts(t *testing.T) {
 	now := time.Now()
-	overview := BuildImageQuotaOverview([]*Account{nil, quotaAccount(5)}, nil, ImageBackendChatGPTWeb, now)
+	overview := BuildImageQuotaOverview([]*Account{nil, quotaAccount(5)}, nil, ImageBackendChatGPTWeb, now, nil)
 	require.Equal(t, 1, overview.Summary.Available)
 	require.Len(t, overview.Accounts, 1)
 
-	empty := BuildImageQuotaOverview(nil, nil, ImageBackendChatGPTWeb, now)
+	empty := BuildImageQuotaOverview(nil, nil, ImageBackendChatGPTWeb, now, nil)
 	require.Equal(t, 0, empty.Summary.Total)
 	require.Len(t, empty.Summary.Recovery, len(imageQuotaRecoveryHorizons))
+}
+
+// A mixed group holds accounts this backend can never serve. Counting them as
+// available would overstate the pool the operator is looking at.
+func TestOverview_SkipsAccountsTheBackendCannotServe(t *testing.T) {
+	now := time.Now()
+	oauth := quotaAccount(1)
+	apiKey := quotaAccount(2)
+	apiKey.Type = AccountTypeAPIKey
+	anthropic := quotaAccount(3)
+	anthropic.Platform = PlatformAnthropic
+
+	supports := (&chatgptWebImageBackend{}).SupportsAccount
+	overview := BuildImageQuotaOverview([]*Account{oauth, apiKey, anthropic}, nil,
+		ImageBackendChatGPTWeb, now, supports)
+
+	require.Equal(t, 1, overview.Summary.Total, "only the OAuth account counts")
+	require.Equal(t, 1, overview.Summary.Available)
+	require.Len(t, overview.Accounts, 1)
+	require.Contains(t, overview.Accounts, int64(1))
+	require.NotContains(t, overview.Accounts, int64(2), "absent means the backend cannot serve it")
+	require.NotContains(t, overview.Accounts, int64(3))
+}
+
+func TestOverview_DisabledCarriesReasonWithoutGuessingCause(t *testing.T) {
+	now := time.Now()
+	errored := quotaAccount(7)
+	errored.Status = "error"
+	errored.ErrorMessage = "Authentication failed (401): invalid or expired credentials"
+
+	overview := BuildImageQuotaOverview([]*Account{errored}, nil, ImageBackendChatGPTWeb, now, nil)
+	state := overview.Accounts[7]
+	require.Equal(t, ImageQuotaAvailabilityDisabled, state.Availability)
+	require.Equal(t, "error", state.DisabledReason, "straight from status, never inferred")
+	require.Equal(t, errored.ErrorMessage, state.ErrorMessage)
+}
+
+func TestGroupRoutesImageBackend(t *testing.T) {
+	routed := &Group{ID: 3, ImageBackendPolicy: map[string][]string{
+		"order":    {ImageBackendChatGPTWeb},
+		"disabled": {ImageBackendOpenAICodexDirect},
+	}}
+	require.True(t, GroupRoutesImageBackend(routed, ImageBackendChatGPTWeb))
+	require.False(t, GroupRoutesImageBackend(routed, ImageBackendOpenAICodexDirect),
+		"explicitly disabled")
+
+	// chatgpt_web is opt-in: a group with no policy does not route it.
+	require.False(t, GroupRoutesImageBackend(&Group{ID: 2}, ImageBackendChatGPTWeb))
+	require.False(t, GroupRoutesImageBackend(nil, ImageBackendChatGPTWeb))
 }

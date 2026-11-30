@@ -3032,9 +3032,16 @@ func (h *AccountHandler) GetBatchUsage(c *gin.Context) {
 	})
 }
 
-// BatchImageQuotaRequest asks for the image allowance of a set of accounts.
+// BatchImageQuotaRequest asks for the image allowance of a set of accounts
+// and/or the pool summary of one group.
+//
+// AccountIDs drives the per-row states the accounts table renders. GroupID
+// drives the summary, and is separate on purpose: the table is paginated, so
+// a summary computed over the visible page would describe a slice of the pool
+// rather than the pool.
 type BatchImageQuotaRequest struct {
-	AccountIDs []int64 `json:"account_ids" binding:"required"`
+	AccountIDs []int64 `json:"account_ids"`
+	GroupID    int64   `json:"group_id"`
 	BackendID  string  `json:"backend_id"`
 }
 
@@ -3047,31 +3054,70 @@ func (h *AccountHandler) GetBatchImageQuota(c *gin.Context) {
 		response.BadRequest(c, "Invalid request: "+err.Error())
 		return
 	}
+	ctx := c.Request.Context()
+	backendID := strings.TrimSpace(req.BackendID)
+	if backendID == "" {
+		backendID = service.ImageBackendChatGPTWeb
+	}
 	accountIDs := normalizeInt64IDList(req.AccountIDs)
-	if len(accountIDs) == 0 {
+	if len(accountIDs) == 0 && req.GroupID <= 0 {
 		response.Success(c, gin.H{
 			"accounts": map[string]any{},
-			"summary":  service.ImageQuotaPoolSummary{BackendID: req.BackendID},
+			"summary":  service.ImageQuotaPoolSummary{BackendID: backendID},
 		})
 		return
 	}
-	accounts, err := h.adminService.GetAccountsByIDs(c.Request.Context(), accountIDs)
-	if err != nil {
-		response.ErrorFrom(c, err)
-		return
+
+	// Per-row states for the ids the table is showing.
+	states := map[string]*service.AccountImageQuotaState{}
+	if len(accountIDs) > 0 {
+		accounts, err := h.adminService.GetAccountsByIDs(ctx, accountIDs)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		rows, err := h.openAIGatewayService.ImageQuotaOverview(ctx, accounts, backendID)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		for id, state := range rows.Accounts {
+			states[strconv.FormatInt(id, 10)] = state
+		}
 	}
-	overview, err := h.openAIGatewayService.ImageQuotaOverview(c.Request.Context(), accounts, req.BackendID)
-	if err != nil {
-		response.ErrorFrom(c, err)
-		return
+
+	// The summary is always over the whole group, never over the page.
+	summary := service.ImageQuotaPoolSummary{BackendID: backendID}
+	if req.GroupID > 0 {
+		group, err := h.adminService.GetGroup(ctx, req.GroupID)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		if !service.GroupRoutesImageBackend(group, backendID) {
+			// Eligible stays false: this group routes no such backend, so its
+			// counts would describe capacity it cannot use.
+			response.Success(c, gin.H{"accounts": states, "summary": summary})
+			return
+		}
+		// Unpaginated and group-scoped: the pool is the whole group.
+		rows, err := h.adminService.ListAccountsForSchedulerScoreFilter(ctx, "", "", "", "", req.GroupID, "")
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		groupAccounts := make([]*service.Account, 0, len(rows))
+		for i := range rows {
+			groupAccounts = append(groupAccounts, &rows[i])
+		}
+		overview, err := h.openAIGatewayService.ImageQuotaOverview(ctx, groupAccounts, backendID)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		summary = overview.Summary
 	}
-	// Key the map by string so it survives JSON without the client having to
-	// parse numeric keys back into ids.
-	states := make(map[string]*service.AccountImageQuotaState, len(overview.Accounts))
-	for id, state := range overview.Accounts {
-		states[strconv.FormatInt(id, 10)] = state
-	}
-	response.Success(c, gin.H{"accounts": states, "summary": overview.Summary})
+	response.Success(c, gin.H{"accounts": states, "summary": summary})
 }
 
 // SetSchedulableRequest represents the request body for setting schedulable status

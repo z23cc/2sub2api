@@ -629,6 +629,8 @@ const (
 	SettingKeyOpenAIImagesOAuthUnavailableCooldownSettings = "openai_images_oauth_unavailable_cooldown_settings"
 	// SettingKeyOpenAIImagesPlanForbiddenCooldownSettings stores the image-only cooldown applied when an account's plan cannot draw.
 	SettingKeyOpenAIImagesPlanForbiddenCooldownSettings = "openai_images_plan_forbidden_cooldown_settings"
+	// SettingKeyImageBackendRouterEnabled switches image forwarding to the backend registry/router.
+	SettingKeyImageBackendRouterEnabled = "image_backend_router_enabled"
 	// SettingKeyOpenAIAPIKeyHealthBreakerSettings stores the opt-in OpenAI pool API-key breaker config.
 	SettingKeyOpenAIAPIKeyHealthBreakerSettings = "openai_apikey_health_breaker_settings"
 	// SettingKeyOpenAIResponseHeaderTimeoutSettings stores the admin-configurable

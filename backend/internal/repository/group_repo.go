@@ -169,6 +169,9 @@ func createGroupRecord(ctx context.Context, client *dbent.Client, groupIn *servi
 	if groupIn.ModelRouting != nil {
 		builder = builder.SetModelRouting(groupIn.ModelRouting)
 	}
+	if groupIn.ImageBackendPolicy != nil {
+		builder = builder.SetImageBackendPolicy(groupIn.ImageBackendPolicy)
+	}
 
 	// 设置支持的模型系列（始终设置，空数组表示不限制）
 	builder = builder.SetSupportedModelScopes(groupIn.SupportedModelScopes)
@@ -485,6 +488,13 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 		builder = builder.SetModelRouting(groupIn.ModelRouting)
 	} else {
 		builder = builder.ClearModelRouting()
+	}
+
+	// 处理 ImageBackendPolicy：nil 时清除，否则设置
+	if groupIn.ImageBackendPolicy != nil {
+		builder = builder.SetImageBackendPolicy(groupIn.ImageBackendPolicy)
+	} else {
+		builder = builder.ClearImageBackendPolicy()
 	}
 
 	// 处理 SupportedModelScopes（始终设置，空数组表示不限制）

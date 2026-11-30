@@ -100,6 +100,53 @@ type ImageQuotaConsume struct {
 type ImageQuotaRepository interface {
 	UpsertImageQuotaWindow(ctx context.Context, obs ImageQuotaObservation) error
 	ConsumeImageQuota(ctx context.Context, consume ImageQuotaConsume) error
+	GetImageQuotaWindow(ctx context.Context, accountID int64, backendID, quotaKind string) (*AccountImageQuotaWindow, error)
+}
+
+type imageQuotaCacheKey struct {
+	accountID int64
+	backendID string
+	quotaKind string
+}
+
+type imageQuotaCacheEntry struct {
+	blocked   bool
+	expiresAt time.Time
+}
+
+const imageQuotaBlockCacheTTL = 15 * time.Second
+
+// imageQuotaBlocksAccount reports whether the account's image quota
+// window authoritatively blocks scheduling. Only consulted while the
+// image backend router is enabled, and cached briefly so candidate
+// filtering does not hit the store per request.
+func (s *OpenAIGatewayService) imageQuotaBlocksAccount(ctx context.Context, account *Account) bool {
+	if s == nil || s.imageQuotaRepo == nil || account == nil || !s.imageBackendRouterEnabled(ctx) {
+		return false
+	}
+	backendID, quotaKind, ok := imageQuotaBackendForAccount(account, "")
+	if !ok {
+		return false
+	}
+	key := imageQuotaCacheKey{accountID: account.ID, backendID: backendID, quotaKind: quotaKind}
+	now := time.Now()
+	s.imageQuotaCacheMu.Lock()
+	if entry, hit := s.imageQuotaCache[key]; hit && now.Before(entry.expiresAt) {
+		s.imageQuotaCacheMu.Unlock()
+		return entry.blocked
+	}
+	s.imageQuotaCacheMu.Unlock()
+
+	window, err := s.imageQuotaRepo.GetImageQuotaWindow(ctx, account.ID, backendID, quotaKind)
+	blocked := err == nil && ImageQuotaExhausted(window, now)
+
+	s.imageQuotaCacheMu.Lock()
+	if s.imageQuotaCache == nil {
+		s.imageQuotaCache = make(map[imageQuotaCacheKey]imageQuotaCacheEntry)
+	}
+	s.imageQuotaCache[key] = imageQuotaCacheEntry{blocked: blocked, expiresAt: now.Add(imageQuotaBlockCacheTTL)}
+	s.imageQuotaCacheMu.Unlock()
+	return blocked
 }
 
 // ImageQuotaExhausted reports whether a window authoritatively blocks

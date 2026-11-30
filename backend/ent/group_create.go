@@ -704,6 +704,12 @@ func (_c *GroupCreate) SetNillableModelRoutingEnabled(v *bool) *GroupCreate {
 	return _c
 }
 
+// SetImageBackendPolicy sets the "image_backend_policy" field.
+func (_c *GroupCreate) SetImageBackendPolicy(v map[string][]string) *GroupCreate {
+	_c.mutation.SetImageBackendPolicy(v)
+	return _c
+}
+
 // SetMcpXMLInject sets the "mcp_xml_inject" field.
 func (_c *GroupCreate) SetMcpXMLInject(v bool) *GroupCreate {
 	_c.mutation.SetMcpXMLInject(v)
@@ -1787,6 +1793,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ModelRoutingEnabled(); ok {
 		_spec.SetField(group.FieldModelRoutingEnabled, field.TypeBool, value)
 		_node.ModelRoutingEnabled = value
+	}
+	if value, ok := _c.mutation.ImageBackendPolicy(); ok {
+		_spec.SetField(group.FieldImageBackendPolicy, field.TypeJSON, value)
+		_node.ImageBackendPolicy = value
 	}
 	if value, ok := _c.mutation.McpXMLInject(); ok {
 		_spec.SetField(group.FieldMcpXMLInject, field.TypeBool, value)
@@ -2881,6 +2891,24 @@ func (u *GroupUpsert) SetModelRoutingEnabled(v bool) *GroupUpsert {
 // UpdateModelRoutingEnabled sets the "model_routing_enabled" field to the value that was provided on create.
 func (u *GroupUpsert) UpdateModelRoutingEnabled() *GroupUpsert {
 	u.SetExcluded(group.FieldModelRoutingEnabled)
+	return u
+}
+
+// SetImageBackendPolicy sets the "image_backend_policy" field.
+func (u *GroupUpsert) SetImageBackendPolicy(v map[string][]string) *GroupUpsert {
+	u.Set(group.FieldImageBackendPolicy, v)
+	return u
+}
+
+// UpdateImageBackendPolicy sets the "image_backend_policy" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateImageBackendPolicy() *GroupUpsert {
+	u.SetExcluded(group.FieldImageBackendPolicy)
+	return u
+}
+
+// ClearImageBackendPolicy clears the value of the "image_backend_policy" field.
+func (u *GroupUpsert) ClearImageBackendPolicy() *GroupUpsert {
+	u.SetNull(group.FieldImageBackendPolicy)
 	return u
 }
 
@@ -4211,6 +4239,27 @@ func (u *GroupUpsertOne) SetModelRoutingEnabled(v bool) *GroupUpsertOne {
 func (u *GroupUpsertOne) UpdateModelRoutingEnabled() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateModelRoutingEnabled()
+	})
+}
+
+// SetImageBackendPolicy sets the "image_backend_policy" field.
+func (u *GroupUpsertOne) SetImageBackendPolicy(v map[string][]string) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetImageBackendPolicy(v)
+	})
+}
+
+// UpdateImageBackendPolicy sets the "image_backend_policy" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateImageBackendPolicy() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateImageBackendPolicy()
+	})
+}
+
+// ClearImageBackendPolicy clears the value of the "image_backend_policy" field.
+func (u *GroupUpsertOne) ClearImageBackendPolicy() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.ClearImageBackendPolicy()
 	})
 }
 
@@ -5755,6 +5804,27 @@ func (u *GroupUpsertBulk) SetModelRoutingEnabled(v bool) *GroupUpsertBulk {
 func (u *GroupUpsertBulk) UpdateModelRoutingEnabled() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateModelRoutingEnabled()
+	})
+}
+
+// SetImageBackendPolicy sets the "image_backend_policy" field.
+func (u *GroupUpsertBulk) SetImageBackendPolicy(v map[string][]string) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetImageBackendPolicy(v)
+	})
+}
+
+// UpdateImageBackendPolicy sets the "image_backend_policy" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateImageBackendPolicy() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateImageBackendPolicy()
+	})
+}
+
+// ClearImageBackendPolicy clears the value of the "image_backend_policy" field.
+func (u *GroupUpsertBulk) ClearImageBackendPolicy() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.ClearImageBackendPolicy()
 	})
 }
 

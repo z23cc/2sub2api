@@ -2444,6 +2444,11 @@ func (s *defaultOpenAIAccountScheduler) isAccountRequestCompatibleReason(ctx con
 		}
 		return false, reason
 	}
+	// Per-backend image quota windows only gate image scheduling, and only
+	// while the image backend router is enabled (legacy path unchanged).
+	if req.RequiredImageCapability != "" && s != nil && s.service != nil && s.service.imageQuotaBlocksAccount(ctx, account) {
+		return false, "image_quota_exhausted"
+	}
 	// 母账号健康联动：影子账号的凭据来自母账号，母账号不可调度时影子也不应被选中。
 	// Parent-health gate: shadow borrows the parent's credentials; an unschedulable
 	// parent must block the shadow across all scheduler paths.

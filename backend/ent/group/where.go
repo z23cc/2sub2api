@@ -2285,6 +2285,16 @@ func ModelRoutingEnabledNEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldNEQ(FieldModelRoutingEnabled, v))
 }
 
+// ImageBackendPolicyIsNil applies the IsNil predicate on the "image_backend_policy" field.
+func ImageBackendPolicyIsNil() predicate.Group {
+	return predicate.Group(sql.FieldIsNull(FieldImageBackendPolicy))
+}
+
+// ImageBackendPolicyNotNil applies the NotNil predicate on the "image_backend_policy" field.
+func ImageBackendPolicyNotNil() predicate.Group {
+	return predicate.Group(sql.FieldNotNull(FieldImageBackendPolicy))
+}
+
 // McpXMLInjectEQ applies the EQ predicate on the "mcp_xml_inject" field.
 func McpXMLInjectEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldMcpXMLInject, v))

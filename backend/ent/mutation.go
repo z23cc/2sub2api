@@ -24008,6 +24008,7 @@ type GroupMutation struct {
 	stream_only                             *bool
 	model_routing                           *map[string][]int64
 	model_routing_enabled                   *bool
+	image_backend_policy                    *map[string][]string
 	mcp_xml_inject                          *bool
 	supported_model_scopes                  *[]string
 	appendsupported_model_scopes            []string
@@ -26772,6 +26773,55 @@ func (m *GroupMutation) ResetModelRoutingEnabled() {
 	m.model_routing_enabled = nil
 }
 
+// SetImageBackendPolicy sets the "image_backend_policy" field.
+func (m *GroupMutation) SetImageBackendPolicy(value map[string][]string) {
+	m.image_backend_policy = &value
+}
+
+// ImageBackendPolicy returns the value of the "image_backend_policy" field in the mutation.
+func (m *GroupMutation) ImageBackendPolicy() (r map[string][]string, exists bool) {
+	v := m.image_backend_policy
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldImageBackendPolicy returns the old "image_backend_policy" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldImageBackendPolicy(ctx context.Context) (v map[string][]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldImageBackendPolicy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldImageBackendPolicy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldImageBackendPolicy: %w", err)
+	}
+	return oldValue.ImageBackendPolicy, nil
+}
+
+// ClearImageBackendPolicy clears the value of the "image_backend_policy" field.
+func (m *GroupMutation) ClearImageBackendPolicy() {
+	m.image_backend_policy = nil
+	m.clearedFields[group.FieldImageBackendPolicy] = struct{}{}
+}
+
+// ImageBackendPolicyCleared returns if the "image_backend_policy" field was cleared in this mutation.
+func (m *GroupMutation) ImageBackendPolicyCleared() bool {
+	_, ok := m.clearedFields[group.FieldImageBackendPolicy]
+	return ok
+}
+
+// ResetImageBackendPolicy resets all changes to the "image_backend_policy" field.
+func (m *GroupMutation) ResetImageBackendPolicy() {
+	m.image_backend_policy = nil
+	delete(m.clearedFields, group.FieldImageBackendPolicy)
+}
+
 // SetMcpXMLInject sets the "mcp_xml_inject" field.
 func (m *GroupMutation) SetMcpXMLInject(b bool) {
 	m.mcp_xml_inject = &b
@@ -28032,7 +28082,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 73)
+	fields := make([]string, 0, 74)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -28185,6 +28235,9 @@ func (m *GroupMutation) Fields() []string {
 	}
 	if m.model_routing_enabled != nil {
 		fields = append(fields, group.FieldModelRoutingEnabled)
+	}
+	if m.image_backend_policy != nil {
+		fields = append(fields, group.FieldImageBackendPolicy)
 	}
 	if m.mcp_xml_inject != nil {
 		fields = append(fields, group.FieldMcpXMLInject)
@@ -28362,6 +28415,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.ModelRouting()
 	case group.FieldModelRoutingEnabled:
 		return m.ModelRoutingEnabled()
+	case group.FieldImageBackendPolicy:
+		return m.ImageBackendPolicy()
 	case group.FieldMcpXMLInject:
 		return m.McpXMLInject()
 	case group.FieldSupportedModelScopes:
@@ -28517,6 +28572,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldModelRouting(ctx)
 	case group.FieldModelRoutingEnabled:
 		return m.OldModelRoutingEnabled(ctx)
+	case group.FieldImageBackendPolicy:
+		return m.OldImageBackendPolicy(ctx)
 	case group.FieldMcpXMLInject:
 		return m.OldMcpXMLInject(ctx)
 	case group.FieldSupportedModelScopes:
@@ -28926,6 +28983,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetModelRoutingEnabled(v)
+		return nil
+	case group.FieldImageBackendPolicy:
+		v, ok := value.(map[string][]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetImageBackendPolicy(v)
 		return nil
 	case group.FieldMcpXMLInject:
 		v, ok := value.(bool)
@@ -29504,6 +29568,9 @@ func (m *GroupMutation) ClearedFields() []string {
 	if m.FieldCleared(group.FieldModelRouting) {
 		fields = append(fields, group.FieldModelRouting)
 	}
+	if m.FieldCleared(group.FieldImageBackendPolicy) {
+		fields = append(fields, group.FieldImageBackendPolicy)
+	}
 	return fields
 }
 
@@ -29583,6 +29650,9 @@ func (m *GroupMutation) ClearField(name string) error {
 		return nil
 	case group.FieldModelRouting:
 		m.ClearModelRouting()
+		return nil
+	case group.FieldImageBackendPolicy:
+		m.ClearImageBackendPolicy()
 		return nil
 	}
 	return fmt.Errorf("unknown Group nullable field %s", name)
@@ -29744,6 +29814,9 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldModelRoutingEnabled:
 		m.ResetModelRoutingEnabled()
+		return nil
+	case group.FieldImageBackendPolicy:
+		m.ResetImageBackendPolicy()
 		return nil
 	case group.FieldMcpXMLInject:
 		m.ResetMcpXMLInject()

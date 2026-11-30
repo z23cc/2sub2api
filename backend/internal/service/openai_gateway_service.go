@@ -560,6 +560,8 @@ type OpenAIGatewayService struct {
 	codexHarvestRunMu      sync.RWMutex
 	accountRepo            AccountRepository
 	imageQuotaRepo         ImageQuotaRepository
+	imageQuotaCacheMu      sync.Mutex
+	imageQuotaCache        map[imageQuotaCacheKey]imageQuotaCacheEntry
 	proxyRepo              ProxyRepository
 	usageLogRepo           UsageLogRepository
 	usageBillingRepo       UsageBillingRepository

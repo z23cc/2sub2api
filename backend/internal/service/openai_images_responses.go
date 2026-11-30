@@ -1837,7 +1837,7 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesOAuth(
 	defer releaseProxy()
 	upstreamCtx = proxyCtx
 
-	if direct && account.IsExcelBPSImagesEnabledForModel(requestModel) && s.excelBPSGloballyEnabled(ctx) {
+	if direct && !imageBackendRouted(ctx) && account.IsExcelBPSImagesEnabledForModel(requestModel) && s.excelBPSGloballyEnabled(ctx) {
 		if reason := excelBPSImagesUnsupportedReason(parsed); reason != "" {
 			logger.LegacyPrintf("service.openai_gateway", "[OpenAI] Images request stays on Codex: account_id=%d bps_unsupported=%s", account.ID, reason)
 		} else {

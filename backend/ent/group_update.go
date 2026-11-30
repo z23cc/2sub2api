@@ -976,6 +976,18 @@ func (_u *GroupUpdate) SetNillableModelRoutingEnabled(v *bool) *GroupUpdate {
 	return _u
 }
 
+// SetImageBackendPolicy sets the "image_backend_policy" field.
+func (_u *GroupUpdate) SetImageBackendPolicy(v map[string][]string) *GroupUpdate {
+	_u.mutation.SetImageBackendPolicy(v)
+	return _u
+}
+
+// ClearImageBackendPolicy clears the value of the "image_backend_policy" field.
+func (_u *GroupUpdate) ClearImageBackendPolicy() *GroupUpdate {
+	_u.mutation.ClearImageBackendPolicy()
+	return _u
+}
+
 // SetMcpXMLInject sets the "mcp_xml_inject" field.
 func (_u *GroupUpdate) SetMcpXMLInject(v bool) *GroupUpdate {
 	_u.mutation.SetMcpXMLInject(v)
@@ -1939,6 +1951,12 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.ModelRoutingEnabled(); ok {
 		_spec.SetField(group.FieldModelRoutingEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ImageBackendPolicy(); ok {
+		_spec.SetField(group.FieldImageBackendPolicy, field.TypeJSON, value)
+	}
+	if _u.mutation.ImageBackendPolicyCleared() {
+		_spec.ClearField(group.FieldImageBackendPolicy, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.McpXMLInject(); ok {
 		_spec.SetField(group.FieldMcpXMLInject, field.TypeBool, value)
@@ -3281,6 +3299,18 @@ func (_u *GroupUpdateOne) SetNillableModelRoutingEnabled(v *bool) *GroupUpdateOn
 	return _u
 }
 
+// SetImageBackendPolicy sets the "image_backend_policy" field.
+func (_u *GroupUpdateOne) SetImageBackendPolicy(v map[string][]string) *GroupUpdateOne {
+	_u.mutation.SetImageBackendPolicy(v)
+	return _u
+}
+
+// ClearImageBackendPolicy clears the value of the "image_backend_policy" field.
+func (_u *GroupUpdateOne) ClearImageBackendPolicy() *GroupUpdateOne {
+	_u.mutation.ClearImageBackendPolicy()
+	return _u
+}
+
 // SetMcpXMLInject sets the "mcp_xml_inject" field.
 func (_u *GroupUpdateOne) SetMcpXMLInject(v bool) *GroupUpdateOne {
 	_u.mutation.SetMcpXMLInject(v)
@@ -4274,6 +4304,12 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.ModelRoutingEnabled(); ok {
 		_spec.SetField(group.FieldModelRoutingEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ImageBackendPolicy(); ok {
+		_spec.SetField(group.FieldImageBackendPolicy, field.TypeJSON, value)
+	}
+	if _u.mutation.ImageBackendPolicyCleared() {
+		_spec.ClearField(group.FieldImageBackendPolicy, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.McpXMLInject(); ok {
 		_spec.SetField(group.FieldMcpXMLInject, field.TypeBool, value)

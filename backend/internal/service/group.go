@@ -98,6 +98,9 @@ type Group struct {
 	ModelRouting        map[string][]int64
 	ModelRoutingEnabled bool
 
+	// 图片后端策略：{"order":[backendID...], "disabled":[backendID...]}，nil 表示默认
+	ImageBackendPolicy map[string][]string
+
 	// MCP XML 协议注入开关（仅 antigravity 平台使用）
 	MCPXMLInject bool
 

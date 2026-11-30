@@ -871,6 +871,16 @@ func (s *SettingService) SetOpenAIImagesPlanForbiddenCooldownSettings(ctx contex
 	return s.settingRepo.Set(ctx, SettingKeyOpenAIImagesPlanForbiddenCooldownSettings, string(data))
 }
 
+// ImageBackendRouterEnabled defaults to disabled unless explicitly enabled.
+// Read directly so flipping the switch takes effect without a restart.
+func (s *SettingService) ImageBackendRouterEnabled(ctx context.Context) bool {
+	if s == nil || s.settingRepo == nil {
+		return false
+	}
+	value, err := s.settingRepo.GetValue(ctx, SettingKeyImageBackendRouterEnabled)
+	return err == nil && value == "true"
+}
+
 // GetStreamTimeoutSettings 获取流超时处理配置
 func (s *SettingService) GetStreamTimeoutSettings(ctx context.Context) (*StreamTimeoutSettings, error) {
 	value, err := s.settingRepo.GetValue(ctx, SettingKeyStreamTimeoutSettings)

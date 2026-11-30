@@ -26,6 +26,10 @@ func (f *fakeImageQuotaRepo) UpsertImageQuotaWindow(_ context.Context, o ImageQu
 	return nil
 }
 
+func (f *fakeImageQuotaRepo) GetImageQuotaWindow(_ context.Context, _ int64, _, _ string) (*AccountImageQuotaWindow, error) {
+	return nil, nil
+}
+
 func TestObserveImageQuotaSuccessMapsBackends(t *testing.T) {
 	cases := []struct {
 		name        string

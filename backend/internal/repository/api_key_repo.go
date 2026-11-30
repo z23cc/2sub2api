@@ -1150,6 +1150,7 @@ func groupEntityToService(g *dbent.Group) *service.Group {
 		BlockSubagents:                  g.BlockSubagents,
 		ModelRouting:                    g.ModelRouting,
 		ModelRoutingEnabled:             g.ModelRoutingEnabled,
+		ImageBackendPolicy:              g.ImageBackendPolicy,
 		MCPXMLInject:                    g.McpXMLInject,
 		SupportedModelScopes:            g.SupportedModelScopes,
 		SortOrder:                       g.SortOrder,

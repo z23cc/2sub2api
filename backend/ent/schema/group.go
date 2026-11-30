@@ -240,6 +240,12 @@ func (Group) Fields() []ent.Field {
 			Default(false).
 			Comment("是否启用模型路由配置"),
 
+		// 图片后端策略 (added by migration 395): {"order":[...], "disabled":[...]}
+		field.JSON("image_backend_policy", map[string][]string{}).
+			Optional().
+			SchemaType(map[string]string{dialect.Postgres: "jsonb"}).
+			Comment("图片后端策略：order 优先顺序，disabled 禁用后端"),
+
 		// MCP XML 协议注入开关 (added by migration 042)
 		field.Bool("mcp_xml_inject").
 			Default(true).

@@ -87,14 +87,19 @@ func newChatGPTWebClient(upstream HTTPUpstream, accessToken string, accountID in
 // generateImage runs the full flow: bootstrap → chatRequirements →
 // conversation (with picture_v2 hint) → poll for image IDs → download.
 // Returns the raw image bytes and the conversation ID (for cleanup).
-func (c *chatgptWebClient) generateImage(ctx context.Context, prompt string, model string) ([]byte, string, error) {
+//
+// attachments carry the images an edit
+// request wants changed; they are uploaded by the caller before this runs,
+// because an edit that cannot supply them must never fall through to a
+// prompt-only generation.
+func (c *chatgptWebClient) generateImage(ctx context.Context, prompt string, model string, attachments []chatgptWebAttachment) ([]byte, string, error) {
 	if err := c.bootstrap(ctx); err != nil {
 		return nil, "", fmt.Errorf("chatgpt_web bootstrap: %w", err)
 	}
 	if err := c.chatRequirements(ctx); err != nil {
 		return nil, "", fmt.Errorf("chatgpt_web chat_requirements: %w", err)
 	}
-	conversationID, err := c.startImageConversation(ctx, prompt, model)
+	conversationID, err := c.startImageConversation(ctx, prompt, model, attachments)
 	if err != nil {
 		return nil, "", fmt.Errorf("chatgpt_web conversation: %w", err)
 	}
@@ -230,17 +235,44 @@ func (c *chatgptWebClient) chatRequirements(ctx context.Context) error {
 
 // --- Conversation ---
 
-func (c *chatgptWebClient) startImageConversation(ctx context.Context, prompt, model string) (string, error) {
+// startImageConversation posts the user turn that asks for the picture. With
+// attachments it sends the multimodal form the web composer uses for an edit:
+// the uploaded images as asset pointers, the prompt after them, and the same
+// files repeated under metadata.attachments.
+func (c *chatgptWebClient) startImageConversation(ctx context.Context, prompt, model string, attachments []chatgptWebAttachment) (string, error) {
 	messageID := uuid.NewString()
+	content := map[string]any{"content_type": "text", "parts": []any{prompt}}
+	messageMetadata := map[string]any{
+		"automation_creation_attribution": map[string]any{"origin": "conversation", "flow_id": messageID},
+		"system_hints":                    []string{"picture_v2"},
+	}
+	if len(attachments) > 0 {
+		parts := make([]any, 0, len(attachments)+1)
+		files := make([]any, 0, len(attachments))
+		for _, attachment := range attachments {
+			parts = append(parts, map[string]any{
+				"content_type":  "image_asset_pointer",
+				"asset_pointer": "file-service://" + attachment.FileID,
+				"size_bytes":    attachment.Size,
+				"width":         attachment.Width,
+				"height":        attachment.Height,
+			})
+			files = append(files, map[string]any{
+				"id": attachment.FileID, "size": attachment.Size, "name": attachment.FileName,
+				"mime_type": attachment.MimeType, "width": attachment.Width, "height": attachment.Height,
+			})
+		}
+		// The prompt follows the images, which is the order the composer sends.
+		parts = append(parts, prompt)
+		content = map[string]any{"content_type": "multimodal_text", "parts": parts}
+		messageMetadata["attachments"] = files
+	}
 	messages := []map[string]any{{
 		"id":     messageID,
 		"author": map[string]any{"role": "user", "name": nil, "metadata": map[string]any{}},
 		"create_time": float64(time.Now().UnixNano()) / 1e9,
-		"content":     map[string]any{"content_type": "text", "parts": []any{prompt}},
-		"metadata": map[string]any{
-			"automation_creation_attribution": map[string]any{"origin": "conversation", "flow_id": messageID},
-			"system_hints":                   []string{"picture_v2"},
-		},
+		"content":     content,
+		"metadata":    messageMetadata,
 		"channel":   nil,
 		"recipient": "all",
 		"status":    "finished_successfully",

@@ -235,8 +235,10 @@ func (s *OpenAIGatewayService) imageBackendCandidates(account *Account, parsed *
 		if account.IsExcelBPSImagesEnabledForModel(requestModel) && excelBPSImagesUnsupportedReason(parsed) == "" {
 			ids = []string{ImageBackendExcelBPS, ImageBackendOpenAICodexDirect}
 		}
-		// chatgpt_web is opt-in: only included when the group policy orders it.
-		if policy != nil && policyContains(policy.Order, ImageBackendChatGPTWeb) {
+		// chatgpt_web is opt-in: only included when the group policy orders it,
+		// and only for requests the web interface can actually honour.
+		if policy != nil && policyContains(policy.Order, ImageBackendChatGPTWeb) &&
+			chatgptWebUnsupportedReason(parsed) == "" {
 			ids = append(ids, ImageBackendChatGPTWeb)
 		}
 	default:

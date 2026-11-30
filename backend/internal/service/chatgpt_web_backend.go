@@ -89,7 +89,23 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 	)
 
 	client := newChatGPTWebClient(b.svc.httpUpstream, token, account.ID, account.Concurrency, proxyURL)
-	imageData, conversationID, err := client.generateImage(ctx, prompt, model)
+
+	// Resolve and upload whatever this request wants edited, before the
+	// conversation starts. If any of it fails the request must not continue:
+	// a prompt-only turn here answers an edit with a brand-new picture and
+	// bills it, which is what silently happened to 88 production requests.
+	attachments, err := b.uploadInputImages(ctx, client, in.Parsed)
+	if err != nil {
+		b.svc.observeChatGPTWebProxyOutcome(account, egressProxyID, err)
+		slog.Warn("chatgpt_web_input_images_failed",
+			"account_id", account.ID,
+			"error", err,
+			"duration_ms", time.Since(startTime).Milliseconds(),
+		)
+		return nil, ErrImageBackendFallback
+	}
+
+	imageData, conversationID, err := client.generateImage(ctx, prompt, model, attachments)
 
 	// Tell the shared proxy circuit what this egress just did. A non-quota
 	// failure is not punished on the account, so without this a dead proxy kept
@@ -165,6 +181,71 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 	}
 	stampImageBackendResult(result, ImageBackendChatGPTWeb)
 	return result, nil
+}
+
+// chatgptWebUnsupportedReason reports why this backend cannot serve the
+// request, or "" when it can. A reason keeps it out of the router's candidate
+// list, so the request either finds a backend that can honour the field or
+// fails honestly — instead of being answered with the field ignored.
+//
+// Edits themselves are supported: the input images are uploaded to the web
+// interface. A mask is not, because the web interface has no equivalent of the
+// API's masked edit, and silently dropping it would answer a different
+// question than the one asked.
+func chatgptWebUnsupportedReason(parsed *OpenAIImagesRequest) string {
+	if parsed == nil {
+		return ""
+	}
+	if parsed.MaskUpload != nil || strings.TrimSpace(parsed.MaskImageURL) != "" {
+		return "mask"
+	}
+	return ""
+}
+
+// uploadInputImages resolves every image an edit request carries and uploads
+// it to the web interface's file service. It returns nil for a plain
+// generation, which keeps that path byte-identical to before.
+//
+// Any failure is returned, never swallowed: the caller must decline rather
+// than draw something new from the prompt alone.
+func (b *chatgptWebImageBackend) uploadInputImages(ctx context.Context, client *chatgptWebClient, parsed *OpenAIImagesRequest) ([]chatgptWebAttachment, error) {
+	if parsed == nil || !parsed.IsEdits() {
+		return nil, nil
+	}
+	type inputImage struct {
+		data     []byte
+		mimeType string
+		fileName string
+	}
+	inputs := make([]inputImage, 0, len(parsed.Uploads)+len(parsed.InputImageURLs))
+	// Multipart uploads arrive as bytes already.
+	for _, upload := range parsed.Uploads {
+		inputs = append(inputs, inputImage{
+			data: upload.Data, mimeType: upload.ContentType, fileName: upload.FileName,
+		})
+	}
+	// JSON requests and the chat-completions bridge arrive as urls, usually
+	// base64 data urls.
+	for _, rawURL := range parsed.InputImageURLs {
+		data, mimeType, err := chatgptWebResolveImageURL(ctx, rawURL)
+		if err != nil {
+			return nil, err
+		}
+		inputs = append(inputs, inputImage{data: data, mimeType: mimeType})
+	}
+	if len(inputs) == 0 {
+		return nil, fmt.Errorf("chatgpt_web: edits request carries no input image")
+	}
+
+	attachments := make([]chatgptWebAttachment, 0, len(inputs))
+	for _, input := range inputs {
+		attachment, err := client.uploadImage(ctx, input.data, input.mimeType, input.fileName)
+		if err != nil {
+			return nil, err
+		}
+		attachments = append(attachments, attachment)
+	}
+	return attachments, nil
 }
 
 // chatgptWebImageModelSlugs maps the image models this backend knows onto the

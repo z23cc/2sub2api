@@ -51,7 +51,7 @@ func TestImageBackendRegistry(t *testing.T) {
 	_, ok = registry.Get(ImageBackendExcelBPS)
 	require.True(t, ok)
 	_, ok = registry.Get("chatgpt_web")
-	require.False(t, ok, "web backend must not be registered in this phase")
+	require.True(t, ok, "web backend must be registered")
 
 	custom := NewImageBackendRegistry(backend, backend)
 	require.Len(t, custom.IDs(), 1, "duplicate registrations are ignored")

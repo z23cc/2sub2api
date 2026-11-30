@@ -185,12 +185,12 @@ func imageBackendRouted(ctx context.Context) bool {
 }
 
 // defaultImageBackendRegistry registers the backends that exist today.
-// The web backend is deliberately absent until its phase.
 func (s *OpenAIGatewayService) defaultImageBackendRegistry() *ImageBackendRegistry {
 	return NewImageBackendRegistry(
 		NewOpenAIAPIImageBackend(s),
 		NewOpenAICodexImageBackend(s),
 		NewExcelBPSImageBackend(s),
+		NewChatGPTWebImageBackend(s),
 	)
 }
 
@@ -218,6 +218,10 @@ func (s *OpenAIGatewayService) imageBackendCandidates(account *Account, parsed *
 		requestModel := strings.TrimSpace(parsed.Model)
 		if account.IsExcelBPSImagesEnabledForModel(requestModel) && excelBPSImagesUnsupportedReason(parsed) == "" {
 			ids = []string{ImageBackendExcelBPS, ImageBackendOpenAICodexDirect}
+		}
+		// chatgpt_web is opt-in: only included when the group policy orders it.
+		if policy != nil && policyContains(policy.Order, ImageBackendChatGPTWeb) {
+			ids = append(ids, ImageBackendChatGPTWeb)
 		}
 	default:
 		return nil
@@ -262,6 +266,15 @@ func rankOr(id string, rank map[string]int, fallback int) int {
 		return r
 	}
 	return fallback
+}
+
+func policyContains(ids []string, target string) bool {
+	for _, id := range ids {
+		if id == target {
+			return true
+		}
+	}
+	return false
 }
 
 // forwardImagesViaRouter tries each candidate backend for the account.

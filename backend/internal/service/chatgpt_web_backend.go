@@ -1,0 +1,179 @@
+package service
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+// chatgptWebImageBackend implements ImageBackend for free ChatGPT
+// accounts using the web interface (chatgpt.com). It sits behind the
+// image backend router and only activates when the router is enabled
+// and the group policy includes "chatgpt_web".
+type chatgptWebImageBackend struct {
+	svc *OpenAIGatewayService
+}
+
+func NewChatGPTWebImageBackend(svc *OpenAIGatewayService) ImageBackend {
+	return &chatgptWebImageBackend{svc: svc}
+}
+
+func (b *chatgptWebImageBackend) ID() string { return ImageBackendChatGPTWeb }
+
+// SupportsAccount returns true for OAuth / SetupToken accounts on OpenAI.
+// Free accounts that cannot use the Codex images endpoint (plan_forbidden)
+// can still draw through the web interface.
+func (b *chatgptWebImageBackend) SupportsAccount(account *Account) bool {
+	if account == nil || account.Platform != PlatformOpenAI {
+		return false
+	}
+	switch account.Type {
+	case AccountTypeOAuth, AccountTypeSetupToken:
+		return true
+	default:
+		return false
+	}
+}
+
+func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, in *ImageGenerateInput) (*OpenAIForwardResult, error) {
+	startTime := time.Now()
+	account := in.Account
+
+	// Resolve the access token (may refresh if expired).
+	token, _, err := b.svc.GetAccessToken(ctx, account)
+	if err != nil {
+		return nil, fmt.Errorf("chatgpt_web: access token: %w", err)
+	}
+
+	// Resolve proxy.
+	proxyURL := ""
+	if account.ProxyID != nil && account.Proxy != nil {
+		proxyURL = account.Proxy.URL()
+	}
+
+	// Pick model: the web interface uses different model slugs.
+	model := chatgptWebResolveModel(in.Parsed.Model, in.MappedModel)
+
+	prompt := in.Parsed.Prompt
+	if prompt == "" {
+		return nil, fmt.Errorf("chatgpt_web: empty prompt")
+	}
+
+	slog.Info("chatgpt_web_generate_start",
+		"account_id", account.ID,
+		"model", model,
+		"prompt_len", len(prompt),
+	)
+
+	client := newChatGPTWebClient(b.svc.httpUpstream, token, account.ID, account.Concurrency, proxyURL)
+	imageData, conversationID, err := client.generateImage(ctx, prompt, model)
+
+	// Best-effort cleanup: delete the conversation so it doesn't clutter
+	// the account's history. Use a background context because the caller
+	// may have already disconnected.
+	if conversationID != "" {
+		go func() {
+			cleanCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			client.deleteConversation(cleanCtx, conversationID)
+		}()
+	}
+
+	if err != nil {
+		slog.Warn("chatgpt_web_generate_failed",
+			"account_id", account.ID,
+			"conversation_id", conversationID,
+			"error", err,
+			"duration_ms", time.Since(startTime).Milliseconds(),
+		)
+		// If the error looks like a plan/quota issue, signal fallback
+		// so the router tries the next backend.
+		if chatgptWebIsQuotaError(err) {
+			return nil, ErrImageBackendFallback
+		}
+		return nil, err
+	}
+
+	slog.Info("chatgpt_web_generate_success",
+		"account_id", account.ID,
+		"conversation_id", conversationID,
+		"image_bytes", len(imageData),
+		"duration_ms", time.Since(startTime).Milliseconds(),
+	)
+
+	// Build and write the OpenAI-compatible JSON response to the client.
+	body := chatgptWebBuildResponseBody(imageData, in.Parsed.Prompt)
+	c.Header("Content-Type", "application/json")
+	c.Data(http.StatusOK, "application/json", body)
+
+	result := &OpenAIForwardResult{
+		Model:            in.Parsed.Model,
+		UpstreamModel:    model,
+		UpstreamEndpoint: "chatgpt_web/backend-api/f/conversation",
+		ImageCount:       1,
+		ImageEndpoint:    true,
+		ImageSize:        NormalizeImageBillingTierOrDefault(in.Parsed.Size),
+		Duration:         time.Since(startTime),
+		ResponseHeaders:  http.Header{"Content-Type": {"application/json"}},
+	}
+	stampImageBackendResult(result, ImageBackendChatGPTWeb)
+	return result, nil
+}
+
+// chatgptWebResolveModel maps the requested model to a ChatGPT web model slug.
+func chatgptWebResolveModel(requestModel, mappedModel string) string {
+	model := strings.TrimSpace(requestModel)
+	if mapped := strings.TrimSpace(mappedModel); mapped != "" {
+		model = mapped
+	}
+	// The web interface uses "gpt-4o" for image generation in picture_v2 mode.
+	// Map common API model names to the web slug.
+	switch model {
+	case "gpt-image-2", "gpt-image-1", "dall-e-3", "dall-e-2":
+		return "gpt-4o"
+	default:
+		return model
+	}
+}
+
+// chatgptWebBuildResponseBody constructs the OpenAI images API compatible
+// JSON response from raw image bytes.
+func chatgptWebBuildResponseBody(imageData []byte, prompt string) []byte {
+	b64 := base64.StdEncoding.EncodeToString(imageData)
+	responseBody := map[string]any{
+		"created": time.Now().Unix(),
+		"data": []any{
+			map[string]any{
+				"b64_json":       b64,
+				"revised_prompt": prompt,
+			},
+		},
+	}
+	body, _ := json.Marshal(responseBody)
+	return body
+}
+
+// chatgptWebIsQuotaError checks if the error indicates the account has
+// exhausted its web image generation quota.
+func chatgptWebIsQuotaError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, fragment := range []string{
+		"rate limit", "too many", "quota", "limit reached",
+		"exceeded", "try again later",
+	} {
+		if strings.Contains(msg, fragment) {
+			return true
+		}
+	}
+	return false
+}

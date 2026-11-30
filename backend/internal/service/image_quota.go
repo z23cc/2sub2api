@@ -15,6 +15,7 @@ const (
 	ImageBackendOpenAICodexDirect = "openai_codex_direct"
 	ImageBackendOpenAIResponses   = "openai_responses"
 	ImageBackendExcelBPS          = "excel_bps"
+	ImageBackendChatGPTWeb        = "chatgpt_web"
 )
 
 // Image quota kinds: what pool of upstream image entitlement a window tracks.
@@ -176,6 +177,9 @@ func imageQuotaBackendForAccount(account *Account, upstreamEndpoint string) (bac
 	case AccountTypeAPIKey:
 		return ImageBackendOpenAIAPI, ImageQuotaKindAPIPayg, true
 	case AccountTypeOAuth, AccountTypeSetupToken:
+		if strings.Contains(upstreamEndpoint, "chatgpt_web") {
+			return ImageBackendChatGPTWeb, ImageQuotaKindWebImage, true
+		}
 		if strings.Contains(upstreamEndpoint, "/images/generations") {
 			return ImageBackendOpenAICodexDirect, ImageQuotaKindCodexImage, true
 		}

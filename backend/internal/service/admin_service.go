@@ -311,7 +311,9 @@ type CreateGroupInput struct {
 	// 模型路由配置（仅 anthropic 平台使用）
 	ModelRouting        map[string][]int64
 	ModelRoutingEnabled bool // 是否启用模型路由
-	MCPXMLInject        *bool
+	// 图片后端策略（仅 openai 平台使用）：order 决定先试哪个后端，disabled 排除后端
+	ImageBackendPolicy map[string][]string
+	MCPXMLInject       *bool
 	// 支持的模型系列（仅 antigravity 平台使用）
 	SupportedModelScopes []string
 	// OpenAI Messages 调度配置（仅 openai 平台使用）
@@ -399,7 +401,9 @@ type UpdateGroupInput struct {
 	// 模型路由配置（仅 anthropic 平台使用）
 	ModelRouting        map[string][]int64
 	ModelRoutingEnabled *bool // 是否启用模型路由
-	MCPXMLInject        *bool
+	// 图片后端策略（仅 openai 平台使用）：order 决定先试哪个后端，disabled 排除后端
+	ImageBackendPolicy map[string][]string
+	MCPXMLInject       *bool
 	// 支持的模型系列（仅 antigravity 平台使用）
 	SupportedModelScopes *[]string
 	// OpenAI Messages 调度配置（仅 openai 平台使用）

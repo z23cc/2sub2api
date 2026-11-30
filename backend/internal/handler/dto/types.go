@@ -204,6 +204,10 @@ type AdminGroup struct {
 	ModelRouting        map[string][]int64 `json:"model_routing"`
 	ModelRoutingEnabled bool               `json:"model_routing_enabled"`
 
+	// 图片后端策略（仅 openai 平台使用）：order 决定先试哪个后端，
+	// disabled 把后端排除在外。空表示按账号类型走默认后端。
+	ImageBackendPolicy map[string][]string `json:"image_backend_policy"`
+
 	// MCP XML 协议注入（仅 antigravity 平台使用）
 	MCPXMLInject bool `json:"mcp_xml_inject"`
 

@@ -284,6 +284,35 @@ func rankOr(id string, rank map[string]int, fallback int) int {
 	return fallback
 }
 
+// IsKnownImageBackendID reports whether the id names a routable backend.
+func IsKnownImageBackendID(id string) bool {
+	switch id {
+	case ImageBackendOpenAIAPI, ImageBackendOpenAICodexDirect, ImageBackendOpenAIResponses,
+		ImageBackendExcelBPS, ImageBackendChatGPTWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// ValidateImageBackendPolicy rejects unknown keys and backend ids before a
+// group stores them. parseImageBackendPolicy ignores anything it does not
+// recognise, so without this a typo is invisible: the group keeps the
+// default routing and nothing reports why.
+func ValidateImageBackendPolicy(raw map[string][]string) error {
+	for key, ids := range raw {
+		if key != "order" && key != "disabled" {
+			return fmt.Errorf("image_backend_policy: unknown key %q, expected \"order\" or \"disabled\"", key)
+		}
+		for _, id := range ids {
+			if !IsKnownImageBackendID(id) {
+				return fmt.Errorf("image_backend_policy: unknown backend %q in %q", id, key)
+			}
+		}
+	}
+	return nil
+}
+
 func policyContains(ids []string, target string) bool {
 	for _, id := range ids {
 		if id == target {

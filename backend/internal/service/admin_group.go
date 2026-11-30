@@ -394,6 +394,9 @@ func normalizeUpdateGroupInputForSimpleMode(input *UpdateGroupInput) {
 }
 
 func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupInput) (*Group, error) {
+	if err := ValidateImageBackendPolicy(input.ImageBackendPolicy); err != nil {
+		return nil, infraerrors.BadRequest("INVALID_IMAGE_BACKEND_POLICY", err.Error())
+	}
 	if s.cfg != nil && s.cfg.RunMode == config.RunModeSimple && NormalizeGroupPlatform(input.Platform) == PlatformComposite {
 		return nil, infraerrors.BadRequest("SIMPLE_MODE_GROUP_NOT_BINDABLE", "composite groups are not supported in simple mode")
 	}
@@ -629,6 +632,7 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		FallbackGroupID:                 input.FallbackGroupID,
 		FallbackGroupIDOnInvalidRequest: fallbackOnInvalidRequest,
 		ModelRouting:                    input.ModelRouting,
+		ImageBackendPolicy:              input.ImageBackendPolicy,
 		MCPXMLInject:                    mcpXMLInject,
 		SupportedModelScopes:            input.SupportedModelScopes,
 		AllowMessagesDispatch:           input.AllowMessagesDispatch,
@@ -778,6 +782,9 @@ func (s *adminServiceImpl) validateFallbackGroupOnInvalidRequest(ctx context.Con
 }
 
 func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *UpdateGroupInput) (*Group, error) {
+	if err := ValidateImageBackendPolicy(input.ImageBackendPolicy); err != nil {
+		return nil, infraerrors.BadRequest("INVALID_IMAGE_BACKEND_POLICY", err.Error())
+	}
 	group, err := s.groupRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -1013,6 +1020,15 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	group.FallbackGroupIDOnInvalidRequest = fallbackOnInvalidRequest
 
 	// 模型路由配置
+	if input.ImageBackendPolicy != nil {
+		// An empty map clears the policy: the group falls back to the
+		// default backend for each account type.
+		if len(input.ImageBackendPolicy) == 0 {
+			group.ImageBackendPolicy = nil
+		} else {
+			group.ImageBackendPolicy = input.ImageBackendPolicy
+		}
+	}
 	if input.ModelRouting != nil {
 		group.ModelRouting = input.ModelRouting
 	}

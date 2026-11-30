@@ -26,10 +26,19 @@ func NewChatGPTWebImageBackend(svc *OpenAIGatewayService) ImageBackend {
 }
 
 const (
-	// chatgptWebQuotaCooldown is how long an account stays off the web
-	// backend after it reports its image allowance spent. The web UI does
-	// not publish a reset time, so this is a conservative re-probe delay.
-	chatgptWebQuotaCooldown = time.Hour
+	// chatgptWebQuotaCooldown is used only when a 429 does not state its own
+	// reset time. 119 of 120 production 429s did state one, so this is a rare
+	// path; the value is the observed median (clears_in clustered at
+	// 6500-6667s). The hour this used to be was far shorter than the real
+	// window, so every cooldown expiry walked straight back into a 429.
+	chatgptWebQuotaCooldown = 110 * time.Minute
+	// Bounds on the reset time upstream states. It is remote input, so one
+	// absurd value must not pin an account out of rotation for good.
+	chatgptWebMinQuotaCooldown = time.Minute
+	chatgptWebMaxQuotaCooldown = 24 * time.Hour
+	// chatgptWebQuotaErrorCode is what upstream calls the image cap. Other
+	// 429s clear in seconds and must not be treated as a spent allowance.
+	chatgptWebQuotaErrorCode = "model_cap_exceeded"
 	// chatgptWebQuotaExhaustedReason is the last_error_code recorded on the
 	// account's web_image_gen quota window.
 	chatgptWebQuotaExhaustedReason = "chatgpt_web_quota_exhausted"
@@ -135,15 +144,30 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 		// account's. Record it against web_image_gen so the account stops
 		// being scheduled for chatgpt_web while its other backends stay
 		// usable, then let the router try the next candidate.
+		// An invalid token is a fact about the account's credentials, not about
+		// this backend, and the gateway already knows what to do with it:
+		// invalidate the token cache, disable an account that has no
+		// refresh_token, tolerate an isolated IP-policy rejection, otherwise
+		// park it briefly. Without this the account stayed fully schedulable
+		// and was re-picked every request — 47 times in 10 minutes in
+		// production, all on one account.
+		if upstreamErr := chatgptWebUpstreamErrorFrom(err); upstreamErr != nil &&
+			upstreamErr.StatusCode == http.StatusUnauthorized && b.svc.rateLimitService != nil {
+			b.svc.rateLimitService.handleUpstreamErrorAfterStreakReset(
+				ctx, account, http.StatusUnauthorized, nil, upstreamErr.Body)
+			return nil, ErrImageBackendFallback
+		}
 		if chatgptWebIsQuotaError(err) {
-			resetAt := time.Now().Add(chatgptWebQuotaCooldown)
+			resetAt, confidence := chatgptWebQuotaReset(err, time.Now())
 			if outcomeErr := b.svc.applyImageBackendOutcome(
 				WithImageBackendID(ctx, ImageBackendChatGPTWeb),
-				account, ImageErrQuotaExhausted, resetAt, chatgptWebQuotaExhaustedReason,
+				account, ImageErrQuotaExhausted, resetAt, chatgptWebQuotaExhaustedReason, confidence,
 			); outcomeErr != nil {
 				slog.Warn("chatgpt_web_quota_outcome_failed",
 					"account_id", account.ID, "error", outcomeErr)
 			}
+			slog.Info("chatgpt_web_quota_cooldown",
+				"account_id", account.ID, "reset_at", resetAt, "confidence", confidence)
 			return nil, ErrImageBackendFallback
 		}
 		// Everything else here — PoW, sentinel, transport, an unexpected
@@ -296,11 +320,41 @@ func chatgptWebBuildResponseBody(imageData []byte, prompt, responseFormat string
 	return body
 }
 
-// chatgptWebIsQuotaError checks if the error indicates the account has
-// exhausted its web image generation quota.
+// chatgptWebQuotaReset decides when this account may try the web backend
+// again, and how much the answer is worth.
+//
+// Upstream states the remaining cap window in the 429 body, so that is what
+// we record, clamped against an absurd value. Only when it says nothing do we
+// fall back to an estimate — and then we say so, instead of filing a guess as
+// an authoritative observation the way this backend used to.
+func chatgptWebQuotaReset(err error, now time.Time) (time.Time, string) {
+	if upstreamErr := chatgptWebUpstreamErrorFrom(err); upstreamErr != nil {
+		if clearsIn, ok := upstreamErr.QuotaClearsIn(); ok {
+			if clearsIn < chatgptWebMinQuotaCooldown {
+				clearsIn = chatgptWebMinQuotaCooldown
+			}
+			if clearsIn > chatgptWebMaxQuotaCooldown {
+				clearsIn = chatgptWebMaxQuotaCooldown
+			}
+			return now.Add(clearsIn), ImageQuotaConfidenceAuthoritative
+		}
+	}
+	return now.Add(chatgptWebQuotaCooldown), ImageQuotaConfidenceEstimated
+}
+
+// chatgptWebIsQuotaError reports whether the account's image allowance is
+// spent. Upstream's own code is the honest signal; the message fragments
+// below are only a fallback for a response that carries no code, and they are
+// deliberately not trusted on their own for a 429, because a short rate limit
+// says "too many requests" in the same words as a spent daily cap.
 func chatgptWebIsQuotaError(err error) bool {
 	if err == nil {
 		return false
+	}
+	if upstreamErr := chatgptWebUpstreamErrorFrom(err); upstreamErr != nil {
+		if code := upstreamErr.ErrorCode(); code != "" {
+			return code == chatgptWebQuotaErrorCode
+		}
 	}
 	msg := strings.ToLower(err.Error())
 	for _, fragment := range []string{

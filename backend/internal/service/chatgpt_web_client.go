@@ -520,14 +520,23 @@ func (c *chatgptWebClient) do(req *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Both branches keep their original message so the message-fragment
+	// classifiers are unaffected, but carry the body so callers can read
+	// upstream's own code / clears_in instead of guessing.
 	if resp.StatusCode == http.StatusUnauthorized {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, chatgptWebMaxErrorBodyBytes))
 		resp.Body.Close()
-		return nil, errors.New("chatgpt_web: access token invalidated (401)")
+		return nil, &chatgptWebUpstreamError{
+			StatusCode: resp.StatusCode, Path: req.URL.Path, Body: body,
+			message: "chatgpt_web: access token invalidated (401)",
+		}
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(resp.Body)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, chatgptWebMaxErrorBodyBytes))
 		resp.Body.Close()
-		return nil, fmt.Errorf("chatgpt_web: HTTP %d on %s: %s", resp.StatusCode, req.URL.Path, string(body))
+		return nil, &chatgptWebUpstreamError{
+			StatusCode: resp.StatusCode, Path: req.URL.Path, Body: body,
+		}
 	}
 	return resp, nil
 }

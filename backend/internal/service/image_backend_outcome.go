@@ -129,9 +129,17 @@ func applyImageBackendOutcome(
 	class ImageErrorClass,
 	resetAt time.Time,
 	reason string,
+	confidence ...string,
 ) error {
 	if accountRepo == nil || account == nil || !class.pausesBackend() {
 		return nil
+	}
+	// The other punish sites still derive resetAt from their own rules and keep
+	// claiming authoritative; only a caller that knows whether upstream stated
+	// the reset time passes this.
+	recordedConfidence := ImageQuotaConfidenceAuthoritative
+	if len(confidence) > 0 && strings.TrimSpace(confidence[0]) != "" {
+		recordedConfidence = confidence[0]
 	}
 	backendID, quotaKind, ok := resolveImageOutcomeBackend(ctx, account)
 	if ok && quotaRepo != nil {
@@ -143,7 +151,7 @@ func applyImageBackendOutcome(
 			WindowKind:    ImageQuotaWindowUnknown,
 			Remaining:     &remaining,
 			Source:        ImageQuotaSourceErrorHint,
-			Confidence:    ImageQuotaConfidenceAuthoritative,
+			Confidence:    recordedConfidence,
 			LastErrorCode: reason,
 		}
 		if !resetAt.IsZero() {
@@ -177,18 +185,18 @@ func applyImageBackendOutcome(
 
 // applyImageBackendOutcome records an image outcome from the rate-limit
 // service's handlers. See the package-level writer for the semantics.
-func (s *RateLimitService) applyImageBackendOutcome(ctx context.Context, account *Account, class ImageErrorClass, resetAt time.Time, reason string) error {
+func (s *RateLimitService) applyImageBackendOutcome(ctx context.Context, account *Account, class ImageErrorClass, resetAt time.Time, reason string, confidence ...string) error {
 	if s == nil {
 		return nil
 	}
-	return applyImageBackendOutcome(ctx, s.accountRepo, s.imageQuotaRepo, account, class, resetAt, reason)
+	return applyImageBackendOutcome(ctx, s.accountRepo, s.imageQuotaRepo, account, class, resetAt, reason, confidence...)
 }
 
 // applyImageBackendOutcome records an image outcome from the gateway's
 // own cooldown paths. See the package-level writer for the semantics.
-func (s *OpenAIGatewayService) applyImageBackendOutcome(ctx context.Context, account *Account, class ImageErrorClass, resetAt time.Time, reason string) error {
+func (s *OpenAIGatewayService) applyImageBackendOutcome(ctx context.Context, account *Account, class ImageErrorClass, resetAt time.Time, reason string, confidence ...string) error {
 	if s == nil {
 		return nil
 	}
-	return applyImageBackendOutcome(ctx, s.accountRepo, s.imageQuotaRepo, account, class, resetAt, reason)
+	return applyImageBackendOutcome(ctx, s.accountRepo, s.imageQuotaRepo, account, class, resetAt, reason, confidence...)
 }

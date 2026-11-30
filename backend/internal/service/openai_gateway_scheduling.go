@@ -460,7 +460,8 @@ func openAICompatibleAccountEligibilityFailureReasonBeforeProfit(ctx context.Con
 	if route, ok := ctx.Value(oauth429RequestRouteKey{}).(oauth429RequestRoute); ok {
 		modelCompact = route.Compact
 	}
-	if requestedModel != "" && !supportsOpenAIRequestModel(account, requestedModel, modelCompact, oauth429CompactModel(ctx)) {
+	if requestedModel != "" && !supportsOpenAIRequestModel(account, requestedModel, modelCompact, oauth429CompactModel(ctx)) &&
+		!imageBackendIgnoresAccountModelMapping(ctx, account, requestedModel) {
 		return "model_not_supported"
 	}
 	if requestedModel != "" && !pelicanGroupTestModelAllowed(ctx, account, requestedModel) {

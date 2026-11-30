@@ -89,6 +89,20 @@ func (g *imageBackendGate) servesIgnoringAccountModelMapping(account *Account, r
 	return false
 }
 
+// imageBackendIgnoresAccountModelMapping reports whether the image backend this
+// group would route the account to serves the model without reading the
+// account's model mapping, which makes that mapping the wrong thing to filter
+// the account on.
+//
+// The generic scheduler filters ask supportsOpenAIRequestModel, which is the
+// right question for every other request and the wrong one here. Without a gate
+// on the context — every non-image request, and every image request with the
+// router off — this is false and those filters behave exactly as before.
+func imageBackendIgnoresAccountModelMapping(ctx context.Context, account *Account, requestedModel string) bool {
+	gate := imageBackendGateFromContext(ctx)
+	return gate != nil && gate.servesIgnoringAccountModelMapping(account, requestedModel)
+}
+
 // allBackendsPaused reports whether every candidate backend's quota window
 // is exhausted. Unknown remaining never blocks (design decision D4), so an
 // account the gateway has learned nothing about stays schedulable.

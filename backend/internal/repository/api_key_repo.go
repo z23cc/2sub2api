@@ -226,6 +226,10 @@ func (r *apiKeyRepository) GetByKeyForAuth(ctx context.Context, key string) (*se
 				group.FieldBlockSubagents,
 				group.FieldModelRoutingEnabled,
 				group.FieldModelRouting,
+				// Gateway account selection reads these from apiKey.Group on
+				// the hot path, so a column missing here is invisible: the
+				// field silently stays nil all the way to the router.
+				group.FieldImageBackendPolicy,
 				group.FieldMcpXMLInject,
 				group.FieldSupportedModelScopes,
 				group.FieldAllowMessagesDispatch,

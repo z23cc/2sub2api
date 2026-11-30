@@ -7,6 +7,7 @@ import (
 
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/accountgroup"
+	"github.com/Wei-Shaw/sub2api/ent/accountimagequotawindow"
 	"github.com/Wei-Shaw/sub2api/ent/announcement"
 	"github.com/Wei-Shaw/sub2api/ent/announcementread"
 	"github.com/Wei-Shaw/sub2api/ent/apikey"
@@ -304,6 +305,48 @@ func init() {
 	accountgroupDescCreatedAt := accountgroupFields[4].Descriptor()
 	// accountgroup.DefaultCreatedAt holds the default value on creation for the created_at field.
 	accountgroup.DefaultCreatedAt = accountgroupDescCreatedAt.Default.(func() time.Time)
+	accountimagequotawindowFields := schema.AccountImageQuotaWindow{}.Fields()
+	_ = accountimagequotawindowFields
+	// accountimagequotawindowDescBackendID is the schema descriptor for backend_id field.
+	accountimagequotawindowDescBackendID := accountimagequotawindowFields[1].Descriptor()
+	// accountimagequotawindow.BackendIDValidator is a validator for the "backend_id" field. It is called by the builders before save.
+	accountimagequotawindow.BackendIDValidator = accountimagequotawindowDescBackendID.Validators[0].(func(string) error)
+	// accountimagequotawindowDescQuotaKind is the schema descriptor for quota_kind field.
+	accountimagequotawindowDescQuotaKind := accountimagequotawindowFields[2].Descriptor()
+	// accountimagequotawindow.QuotaKindValidator is a validator for the "quota_kind" field. It is called by the builders before save.
+	accountimagequotawindow.QuotaKindValidator = accountimagequotawindowDescQuotaKind.Validators[0].(func(string) error)
+	// accountimagequotawindowDescWindowKind is the schema descriptor for window_kind field.
+	accountimagequotawindowDescWindowKind := accountimagequotawindowFields[3].Descriptor()
+	// accountimagequotawindow.DefaultWindowKind holds the default value on creation for the window_kind field.
+	accountimagequotawindow.DefaultWindowKind = accountimagequotawindowDescWindowKind.Default.(string)
+	// accountimagequotawindow.WindowKindValidator is a validator for the "window_kind" field. It is called by the builders before save.
+	accountimagequotawindow.WindowKindValidator = accountimagequotawindowDescWindowKind.Validators[0].(func(string) error)
+	// accountimagequotawindowDescSource is the schema descriptor for source field.
+	accountimagequotawindowDescSource := accountimagequotawindowFields[10].Descriptor()
+	// accountimagequotawindow.DefaultSource holds the default value on creation for the source field.
+	accountimagequotawindow.DefaultSource = accountimagequotawindowDescSource.Default.(string)
+	// accountimagequotawindow.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	accountimagequotawindow.SourceValidator = accountimagequotawindowDescSource.Validators[0].(func(string) error)
+	// accountimagequotawindowDescConfidence is the schema descriptor for confidence field.
+	accountimagequotawindowDescConfidence := accountimagequotawindowFields[11].Descriptor()
+	// accountimagequotawindow.DefaultConfidence holds the default value on creation for the confidence field.
+	accountimagequotawindow.DefaultConfidence = accountimagequotawindowDescConfidence.Default.(string)
+	// accountimagequotawindow.ConfidenceValidator is a validator for the "confidence" field. It is called by the builders before save.
+	accountimagequotawindow.ConfidenceValidator = accountimagequotawindowDescConfidence.Validators[0].(func(string) error)
+	// accountimagequotawindowDescLastErrorCode is the schema descriptor for last_error_code field.
+	accountimagequotawindowDescLastErrorCode := accountimagequotawindowFields[12].Descriptor()
+	// accountimagequotawindow.LastErrorCodeValidator is a validator for the "last_error_code" field. It is called by the builders before save.
+	accountimagequotawindow.LastErrorCodeValidator = accountimagequotawindowDescLastErrorCode.Validators[0].(func(string) error)
+	// accountimagequotawindowDescCreatedAt is the schema descriptor for created_at field.
+	accountimagequotawindowDescCreatedAt := accountimagequotawindowFields[13].Descriptor()
+	// accountimagequotawindow.DefaultCreatedAt holds the default value on creation for the created_at field.
+	accountimagequotawindow.DefaultCreatedAt = accountimagequotawindowDescCreatedAt.Default.(func() time.Time)
+	// accountimagequotawindowDescUpdatedAt is the schema descriptor for updated_at field.
+	accountimagequotawindowDescUpdatedAt := accountimagequotawindowFields[14].Descriptor()
+	// accountimagequotawindow.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	accountimagequotawindow.DefaultUpdatedAt = accountimagequotawindowDescUpdatedAt.Default.(func() time.Time)
+	// accountimagequotawindow.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	accountimagequotawindow.UpdateDefaultUpdatedAt = accountimagequotawindowDescUpdatedAt.UpdateDefault.(func() time.Time)
 	announcementFields := schema.Announcement{}.Fields()
 	_ = announcementFields
 	// announcementDescTitle is the schema descriptor for title field.

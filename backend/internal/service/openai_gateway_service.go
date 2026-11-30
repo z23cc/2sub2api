@@ -559,6 +559,7 @@ type OpenAIGatewayService struct {
 	harvestIPPoolCursor    atomic.Uint64
 	codexHarvestRunMu      sync.RWMutex
 	accountRepo            AccountRepository
+	imageQuotaRepo         ImageQuotaRepository
 	proxyRepo              ProxyRepository
 	usageLogRepo           UsageLogRepository
 	usageBillingRepo       UsageBillingRepository
@@ -740,6 +741,12 @@ func NewOpenAIGatewayService(
 		openaiModelTransient:  newOpenAIAccountModelTransientState(openAIModelTransientDefaultMax),
 
 		requireLatestTurnAdmission: true,
+	}
+	if quotaRepo, ok := accountRepo.(ImageQuotaRepository); ok {
+		svc.imageQuotaRepo = quotaRepo
+		if rateLimitService != nil {
+			rateLimitService.SetImageQuotaRepository(quotaRepo)
+		}
 	}
 	if rateLimitService != nil {
 		rateLimitService.SetAccountRuntimeBlocker(svc)

@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/accountgroup"
+	"github.com/Wei-Shaw/sub2api/ent/accountimagequotawindow"
 	"github.com/Wei-Shaw/sub2api/ent/announcement"
 	"github.com/Wei-Shaw/sub2api/ent/announcementread"
 	"github.com/Wei-Shaw/sub2api/ent/apikey"
@@ -75,6 +76,7 @@ const (
 	TypeAPIKey                        = "APIKey"
 	TypeAccount                       = "Account"
 	TypeAccountGroup                  = "AccountGroup"
+	TypeAccountImageQuotaWindow       = "AccountImageQuotaWindow"
 	TypeAnnouncement                  = "Announcement"
 	TypeAnnouncementRead              = "AnnouncementRead"
 	TypeAuthIdentity                  = "AuthIdentity"
@@ -6081,6 +6083,1343 @@ func (m *AccountGroupMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown AccountGroup edge %s", name)
+}
+
+// AccountImageQuotaWindowMutation represents an operation that mutates the AccountImageQuotaWindow nodes in the graph.
+type AccountImageQuotaWindowMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *int64
+	account_id        *int64
+	addaccount_id     *int64
+	backend_id        *string
+	quota_kind        *string
+	window_kind       *string
+	limit_total       *int
+	addlimit_total    *int
+	remaining         *int
+	addremaining      *int
+	used              *int
+	addused           *int
+	resets_at         *time.Time
+	window_started_at *time.Time
+	observed_at       *time.Time
+	source            *string
+	confidence        *string
+	last_error_code   *string
+	created_at        *time.Time
+	updated_at        *time.Time
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*AccountImageQuotaWindow, error)
+	predicates        []predicate.AccountImageQuotaWindow
+}
+
+var _ ent.Mutation = (*AccountImageQuotaWindowMutation)(nil)
+
+// accountimagequotawindowOption allows management of the mutation configuration using functional options.
+type accountimagequotawindowOption func(*AccountImageQuotaWindowMutation)
+
+// newAccountImageQuotaWindowMutation creates new mutation for the AccountImageQuotaWindow entity.
+func newAccountImageQuotaWindowMutation(c config, op Op, opts ...accountimagequotawindowOption) *AccountImageQuotaWindowMutation {
+	m := &AccountImageQuotaWindowMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAccountImageQuotaWindow,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAccountImageQuotaWindowID sets the ID field of the mutation.
+func withAccountImageQuotaWindowID(id int64) accountimagequotawindowOption {
+	return func(m *AccountImageQuotaWindowMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AccountImageQuotaWindow
+		)
+		m.oldValue = func(ctx context.Context) (*AccountImageQuotaWindow, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AccountImageQuotaWindow.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAccountImageQuotaWindow sets the old AccountImageQuotaWindow of the mutation.
+func withAccountImageQuotaWindow(node *AccountImageQuotaWindow) accountimagequotawindowOption {
+	return func(m *AccountImageQuotaWindowMutation) {
+		m.oldValue = func(context.Context) (*AccountImageQuotaWindow, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AccountImageQuotaWindowMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AccountImageQuotaWindowMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AccountImageQuotaWindowMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AccountImageQuotaWindowMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AccountImageQuotaWindow.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *AccountImageQuotaWindowMutation) SetAccountID(i int64) {
+	m.account_id = &i
+	m.addaccount_id = nil
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) AccountID() (r int64, exists bool) {
+	v := m.account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// AddAccountID adds i to the "account_id" field.
+func (m *AccountImageQuotaWindowMutation) AddAccountID(i int64) {
+	if m.addaccount_id != nil {
+		*m.addaccount_id += i
+	} else {
+		m.addaccount_id = &i
+	}
+}
+
+// AddedAccountID returns the value that was added to the "account_id" field in this mutation.
+func (m *AccountImageQuotaWindowMutation) AddedAccountID() (r int64, exists bool) {
+	v := m.addaccount_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *AccountImageQuotaWindowMutation) ResetAccountID() {
+	m.account_id = nil
+	m.addaccount_id = nil
+}
+
+// SetBackendID sets the "backend_id" field.
+func (m *AccountImageQuotaWindowMutation) SetBackendID(s string) {
+	m.backend_id = &s
+}
+
+// BackendID returns the value of the "backend_id" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) BackendID() (r string, exists bool) {
+	v := m.backend_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBackendID returns the old "backend_id" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldBackendID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBackendID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBackendID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBackendID: %w", err)
+	}
+	return oldValue.BackendID, nil
+}
+
+// ResetBackendID resets all changes to the "backend_id" field.
+func (m *AccountImageQuotaWindowMutation) ResetBackendID() {
+	m.backend_id = nil
+}
+
+// SetQuotaKind sets the "quota_kind" field.
+func (m *AccountImageQuotaWindowMutation) SetQuotaKind(s string) {
+	m.quota_kind = &s
+}
+
+// QuotaKind returns the value of the "quota_kind" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) QuotaKind() (r string, exists bool) {
+	v := m.quota_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuotaKind returns the old "quota_kind" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldQuotaKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuotaKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuotaKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuotaKind: %w", err)
+	}
+	return oldValue.QuotaKind, nil
+}
+
+// ResetQuotaKind resets all changes to the "quota_kind" field.
+func (m *AccountImageQuotaWindowMutation) ResetQuotaKind() {
+	m.quota_kind = nil
+}
+
+// SetWindowKind sets the "window_kind" field.
+func (m *AccountImageQuotaWindowMutation) SetWindowKind(s string) {
+	m.window_kind = &s
+}
+
+// WindowKind returns the value of the "window_kind" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) WindowKind() (r string, exists bool) {
+	v := m.window_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowKind returns the old "window_kind" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldWindowKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowKind: %w", err)
+	}
+	return oldValue.WindowKind, nil
+}
+
+// ResetWindowKind resets all changes to the "window_kind" field.
+func (m *AccountImageQuotaWindowMutation) ResetWindowKind() {
+	m.window_kind = nil
+}
+
+// SetLimitTotal sets the "limit_total" field.
+func (m *AccountImageQuotaWindowMutation) SetLimitTotal(i int) {
+	m.limit_total = &i
+	m.addlimit_total = nil
+}
+
+// LimitTotal returns the value of the "limit_total" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) LimitTotal() (r int, exists bool) {
+	v := m.limit_total
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLimitTotal returns the old "limit_total" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldLimitTotal(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLimitTotal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLimitTotal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLimitTotal: %w", err)
+	}
+	return oldValue.LimitTotal, nil
+}
+
+// AddLimitTotal adds i to the "limit_total" field.
+func (m *AccountImageQuotaWindowMutation) AddLimitTotal(i int) {
+	if m.addlimit_total != nil {
+		*m.addlimit_total += i
+	} else {
+		m.addlimit_total = &i
+	}
+}
+
+// AddedLimitTotal returns the value that was added to the "limit_total" field in this mutation.
+func (m *AccountImageQuotaWindowMutation) AddedLimitTotal() (r int, exists bool) {
+	v := m.addlimit_total
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLimitTotal clears the value of the "limit_total" field.
+func (m *AccountImageQuotaWindowMutation) ClearLimitTotal() {
+	m.limit_total = nil
+	m.addlimit_total = nil
+	m.clearedFields[accountimagequotawindow.FieldLimitTotal] = struct{}{}
+}
+
+// LimitTotalCleared returns if the "limit_total" field was cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) LimitTotalCleared() bool {
+	_, ok := m.clearedFields[accountimagequotawindow.FieldLimitTotal]
+	return ok
+}
+
+// ResetLimitTotal resets all changes to the "limit_total" field.
+func (m *AccountImageQuotaWindowMutation) ResetLimitTotal() {
+	m.limit_total = nil
+	m.addlimit_total = nil
+	delete(m.clearedFields, accountimagequotawindow.FieldLimitTotal)
+}
+
+// SetRemaining sets the "remaining" field.
+func (m *AccountImageQuotaWindowMutation) SetRemaining(i int) {
+	m.remaining = &i
+	m.addremaining = nil
+}
+
+// Remaining returns the value of the "remaining" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) Remaining() (r int, exists bool) {
+	v := m.remaining
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemaining returns the old "remaining" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldRemaining(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemaining is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemaining requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemaining: %w", err)
+	}
+	return oldValue.Remaining, nil
+}
+
+// AddRemaining adds i to the "remaining" field.
+func (m *AccountImageQuotaWindowMutation) AddRemaining(i int) {
+	if m.addremaining != nil {
+		*m.addremaining += i
+	} else {
+		m.addremaining = &i
+	}
+}
+
+// AddedRemaining returns the value that was added to the "remaining" field in this mutation.
+func (m *AccountImageQuotaWindowMutation) AddedRemaining() (r int, exists bool) {
+	v := m.addremaining
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRemaining clears the value of the "remaining" field.
+func (m *AccountImageQuotaWindowMutation) ClearRemaining() {
+	m.remaining = nil
+	m.addremaining = nil
+	m.clearedFields[accountimagequotawindow.FieldRemaining] = struct{}{}
+}
+
+// RemainingCleared returns if the "remaining" field was cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) RemainingCleared() bool {
+	_, ok := m.clearedFields[accountimagequotawindow.FieldRemaining]
+	return ok
+}
+
+// ResetRemaining resets all changes to the "remaining" field.
+func (m *AccountImageQuotaWindowMutation) ResetRemaining() {
+	m.remaining = nil
+	m.addremaining = nil
+	delete(m.clearedFields, accountimagequotawindow.FieldRemaining)
+}
+
+// SetUsed sets the "used" field.
+func (m *AccountImageQuotaWindowMutation) SetUsed(i int) {
+	m.used = &i
+	m.addused = nil
+}
+
+// Used returns the value of the "used" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) Used() (r int, exists bool) {
+	v := m.used
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsed returns the old "used" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldUsed(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsed: %w", err)
+	}
+	return oldValue.Used, nil
+}
+
+// AddUsed adds i to the "used" field.
+func (m *AccountImageQuotaWindowMutation) AddUsed(i int) {
+	if m.addused != nil {
+		*m.addused += i
+	} else {
+		m.addused = &i
+	}
+}
+
+// AddedUsed returns the value that was added to the "used" field in this mutation.
+func (m *AccountImageQuotaWindowMutation) AddedUsed() (r int, exists bool) {
+	v := m.addused
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUsed clears the value of the "used" field.
+func (m *AccountImageQuotaWindowMutation) ClearUsed() {
+	m.used = nil
+	m.addused = nil
+	m.clearedFields[accountimagequotawindow.FieldUsed] = struct{}{}
+}
+
+// UsedCleared returns if the "used" field was cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) UsedCleared() bool {
+	_, ok := m.clearedFields[accountimagequotawindow.FieldUsed]
+	return ok
+}
+
+// ResetUsed resets all changes to the "used" field.
+func (m *AccountImageQuotaWindowMutation) ResetUsed() {
+	m.used = nil
+	m.addused = nil
+	delete(m.clearedFields, accountimagequotawindow.FieldUsed)
+}
+
+// SetResetsAt sets the "resets_at" field.
+func (m *AccountImageQuotaWindowMutation) SetResetsAt(t time.Time) {
+	m.resets_at = &t
+}
+
+// ResetsAt returns the value of the "resets_at" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) ResetsAt() (r time.Time, exists bool) {
+	v := m.resets_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResetsAt returns the old "resets_at" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldResetsAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResetsAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResetsAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResetsAt: %w", err)
+	}
+	return oldValue.ResetsAt, nil
+}
+
+// ClearResetsAt clears the value of the "resets_at" field.
+func (m *AccountImageQuotaWindowMutation) ClearResetsAt() {
+	m.resets_at = nil
+	m.clearedFields[accountimagequotawindow.FieldResetsAt] = struct{}{}
+}
+
+// ResetsAtCleared returns if the "resets_at" field was cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) ResetsAtCleared() bool {
+	_, ok := m.clearedFields[accountimagequotawindow.FieldResetsAt]
+	return ok
+}
+
+// ResetResetsAt resets all changes to the "resets_at" field.
+func (m *AccountImageQuotaWindowMutation) ResetResetsAt() {
+	m.resets_at = nil
+	delete(m.clearedFields, accountimagequotawindow.FieldResetsAt)
+}
+
+// SetWindowStartedAt sets the "window_started_at" field.
+func (m *AccountImageQuotaWindowMutation) SetWindowStartedAt(t time.Time) {
+	m.window_started_at = &t
+}
+
+// WindowStartedAt returns the value of the "window_started_at" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) WindowStartedAt() (r time.Time, exists bool) {
+	v := m.window_started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowStartedAt returns the old "window_started_at" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldWindowStartedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowStartedAt: %w", err)
+	}
+	return oldValue.WindowStartedAt, nil
+}
+
+// ClearWindowStartedAt clears the value of the "window_started_at" field.
+func (m *AccountImageQuotaWindowMutation) ClearWindowStartedAt() {
+	m.window_started_at = nil
+	m.clearedFields[accountimagequotawindow.FieldWindowStartedAt] = struct{}{}
+}
+
+// WindowStartedAtCleared returns if the "window_started_at" field was cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) WindowStartedAtCleared() bool {
+	_, ok := m.clearedFields[accountimagequotawindow.FieldWindowStartedAt]
+	return ok
+}
+
+// ResetWindowStartedAt resets all changes to the "window_started_at" field.
+func (m *AccountImageQuotaWindowMutation) ResetWindowStartedAt() {
+	m.window_started_at = nil
+	delete(m.clearedFields, accountimagequotawindow.FieldWindowStartedAt)
+}
+
+// SetObservedAt sets the "observed_at" field.
+func (m *AccountImageQuotaWindowMutation) SetObservedAt(t time.Time) {
+	m.observed_at = &t
+}
+
+// ObservedAt returns the value of the "observed_at" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) ObservedAt() (r time.Time, exists bool) {
+	v := m.observed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedAt returns the old "observed_at" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldObservedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedAt: %w", err)
+	}
+	return oldValue.ObservedAt, nil
+}
+
+// ResetObservedAt resets all changes to the "observed_at" field.
+func (m *AccountImageQuotaWindowMutation) ResetObservedAt() {
+	m.observed_at = nil
+}
+
+// SetSource sets the "source" field.
+func (m *AccountImageQuotaWindowMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *AccountImageQuotaWindowMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetConfidence sets the "confidence" field.
+func (m *AccountImageQuotaWindowMutation) SetConfidence(s string) {
+	m.confidence = &s
+}
+
+// Confidence returns the value of the "confidence" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) Confidence() (r string, exists bool) {
+	v := m.confidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfidence returns the old "confidence" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldConfidence(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfidence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfidence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfidence: %w", err)
+	}
+	return oldValue.Confidence, nil
+}
+
+// ResetConfidence resets all changes to the "confidence" field.
+func (m *AccountImageQuotaWindowMutation) ResetConfidence() {
+	m.confidence = nil
+}
+
+// SetLastErrorCode sets the "last_error_code" field.
+func (m *AccountImageQuotaWindowMutation) SetLastErrorCode(s string) {
+	m.last_error_code = &s
+}
+
+// LastErrorCode returns the value of the "last_error_code" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) LastErrorCode() (r string, exists bool) {
+	v := m.last_error_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastErrorCode returns the old "last_error_code" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldLastErrorCode(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastErrorCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastErrorCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastErrorCode: %w", err)
+	}
+	return oldValue.LastErrorCode, nil
+}
+
+// ClearLastErrorCode clears the value of the "last_error_code" field.
+func (m *AccountImageQuotaWindowMutation) ClearLastErrorCode() {
+	m.last_error_code = nil
+	m.clearedFields[accountimagequotawindow.FieldLastErrorCode] = struct{}{}
+}
+
+// LastErrorCodeCleared returns if the "last_error_code" field was cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) LastErrorCodeCleared() bool {
+	_, ok := m.clearedFields[accountimagequotawindow.FieldLastErrorCode]
+	return ok
+}
+
+// ResetLastErrorCode resets all changes to the "last_error_code" field.
+func (m *AccountImageQuotaWindowMutation) ResetLastErrorCode() {
+	m.last_error_code = nil
+	delete(m.clearedFields, accountimagequotawindow.FieldLastErrorCode)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AccountImageQuotaWindowMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AccountImageQuotaWindowMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AccountImageQuotaWindowMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AccountImageQuotaWindowMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AccountImageQuotaWindow entity.
+// If the AccountImageQuotaWindow object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountImageQuotaWindowMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AccountImageQuotaWindowMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the AccountImageQuotaWindowMutation builder.
+func (m *AccountImageQuotaWindowMutation) Where(ps ...predicate.AccountImageQuotaWindow) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AccountImageQuotaWindowMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AccountImageQuotaWindowMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AccountImageQuotaWindow, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AccountImageQuotaWindowMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AccountImageQuotaWindowMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AccountImageQuotaWindow).
+func (m *AccountImageQuotaWindowMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AccountImageQuotaWindowMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.account_id != nil {
+		fields = append(fields, accountimagequotawindow.FieldAccountID)
+	}
+	if m.backend_id != nil {
+		fields = append(fields, accountimagequotawindow.FieldBackendID)
+	}
+	if m.quota_kind != nil {
+		fields = append(fields, accountimagequotawindow.FieldQuotaKind)
+	}
+	if m.window_kind != nil {
+		fields = append(fields, accountimagequotawindow.FieldWindowKind)
+	}
+	if m.limit_total != nil {
+		fields = append(fields, accountimagequotawindow.FieldLimitTotal)
+	}
+	if m.remaining != nil {
+		fields = append(fields, accountimagequotawindow.FieldRemaining)
+	}
+	if m.used != nil {
+		fields = append(fields, accountimagequotawindow.FieldUsed)
+	}
+	if m.resets_at != nil {
+		fields = append(fields, accountimagequotawindow.FieldResetsAt)
+	}
+	if m.window_started_at != nil {
+		fields = append(fields, accountimagequotawindow.FieldWindowStartedAt)
+	}
+	if m.observed_at != nil {
+		fields = append(fields, accountimagequotawindow.FieldObservedAt)
+	}
+	if m.source != nil {
+		fields = append(fields, accountimagequotawindow.FieldSource)
+	}
+	if m.confidence != nil {
+		fields = append(fields, accountimagequotawindow.FieldConfidence)
+	}
+	if m.last_error_code != nil {
+		fields = append(fields, accountimagequotawindow.FieldLastErrorCode)
+	}
+	if m.created_at != nil {
+		fields = append(fields, accountimagequotawindow.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, accountimagequotawindow.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AccountImageQuotaWindowMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case accountimagequotawindow.FieldAccountID:
+		return m.AccountID()
+	case accountimagequotawindow.FieldBackendID:
+		return m.BackendID()
+	case accountimagequotawindow.FieldQuotaKind:
+		return m.QuotaKind()
+	case accountimagequotawindow.FieldWindowKind:
+		return m.WindowKind()
+	case accountimagequotawindow.FieldLimitTotal:
+		return m.LimitTotal()
+	case accountimagequotawindow.FieldRemaining:
+		return m.Remaining()
+	case accountimagequotawindow.FieldUsed:
+		return m.Used()
+	case accountimagequotawindow.FieldResetsAt:
+		return m.ResetsAt()
+	case accountimagequotawindow.FieldWindowStartedAt:
+		return m.WindowStartedAt()
+	case accountimagequotawindow.FieldObservedAt:
+		return m.ObservedAt()
+	case accountimagequotawindow.FieldSource:
+		return m.Source()
+	case accountimagequotawindow.FieldConfidence:
+		return m.Confidence()
+	case accountimagequotawindow.FieldLastErrorCode:
+		return m.LastErrorCode()
+	case accountimagequotawindow.FieldCreatedAt:
+		return m.CreatedAt()
+	case accountimagequotawindow.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AccountImageQuotaWindowMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case accountimagequotawindow.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case accountimagequotawindow.FieldBackendID:
+		return m.OldBackendID(ctx)
+	case accountimagequotawindow.FieldQuotaKind:
+		return m.OldQuotaKind(ctx)
+	case accountimagequotawindow.FieldWindowKind:
+		return m.OldWindowKind(ctx)
+	case accountimagequotawindow.FieldLimitTotal:
+		return m.OldLimitTotal(ctx)
+	case accountimagequotawindow.FieldRemaining:
+		return m.OldRemaining(ctx)
+	case accountimagequotawindow.FieldUsed:
+		return m.OldUsed(ctx)
+	case accountimagequotawindow.FieldResetsAt:
+		return m.OldResetsAt(ctx)
+	case accountimagequotawindow.FieldWindowStartedAt:
+		return m.OldWindowStartedAt(ctx)
+	case accountimagequotawindow.FieldObservedAt:
+		return m.OldObservedAt(ctx)
+	case accountimagequotawindow.FieldSource:
+		return m.OldSource(ctx)
+	case accountimagequotawindow.FieldConfidence:
+		return m.OldConfidence(ctx)
+	case accountimagequotawindow.FieldLastErrorCode:
+		return m.OldLastErrorCode(ctx)
+	case accountimagequotawindow.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case accountimagequotawindow.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown AccountImageQuotaWindow field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AccountImageQuotaWindowMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case accountimagequotawindow.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case accountimagequotawindow.FieldBackendID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBackendID(v)
+		return nil
+	case accountimagequotawindow.FieldQuotaKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuotaKind(v)
+		return nil
+	case accountimagequotawindow.FieldWindowKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowKind(v)
+		return nil
+	case accountimagequotawindow.FieldLimitTotal:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLimitTotal(v)
+		return nil
+	case accountimagequotawindow.FieldRemaining:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemaining(v)
+		return nil
+	case accountimagequotawindow.FieldUsed:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsed(v)
+		return nil
+	case accountimagequotawindow.FieldResetsAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResetsAt(v)
+		return nil
+	case accountimagequotawindow.FieldWindowStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowStartedAt(v)
+		return nil
+	case accountimagequotawindow.FieldObservedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedAt(v)
+		return nil
+	case accountimagequotawindow.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case accountimagequotawindow.FieldConfidence:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfidence(v)
+		return nil
+	case accountimagequotawindow.FieldLastErrorCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastErrorCode(v)
+		return nil
+	case accountimagequotawindow.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case accountimagequotawindow.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AccountImageQuotaWindow field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AccountImageQuotaWindowMutation) AddedFields() []string {
+	var fields []string
+	if m.addaccount_id != nil {
+		fields = append(fields, accountimagequotawindow.FieldAccountID)
+	}
+	if m.addlimit_total != nil {
+		fields = append(fields, accountimagequotawindow.FieldLimitTotal)
+	}
+	if m.addremaining != nil {
+		fields = append(fields, accountimagequotawindow.FieldRemaining)
+	}
+	if m.addused != nil {
+		fields = append(fields, accountimagequotawindow.FieldUsed)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AccountImageQuotaWindowMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case accountimagequotawindow.FieldAccountID:
+		return m.AddedAccountID()
+	case accountimagequotawindow.FieldLimitTotal:
+		return m.AddedLimitTotal()
+	case accountimagequotawindow.FieldRemaining:
+		return m.AddedRemaining()
+	case accountimagequotawindow.FieldUsed:
+		return m.AddedUsed()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AccountImageQuotaWindowMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case accountimagequotawindow.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAccountID(v)
+		return nil
+	case accountimagequotawindow.FieldLimitTotal:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLimitTotal(v)
+		return nil
+	case accountimagequotawindow.FieldRemaining:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRemaining(v)
+		return nil
+	case accountimagequotawindow.FieldUsed:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUsed(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AccountImageQuotaWindow numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AccountImageQuotaWindowMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(accountimagequotawindow.FieldLimitTotal) {
+		fields = append(fields, accountimagequotawindow.FieldLimitTotal)
+	}
+	if m.FieldCleared(accountimagequotawindow.FieldRemaining) {
+		fields = append(fields, accountimagequotawindow.FieldRemaining)
+	}
+	if m.FieldCleared(accountimagequotawindow.FieldUsed) {
+		fields = append(fields, accountimagequotawindow.FieldUsed)
+	}
+	if m.FieldCleared(accountimagequotawindow.FieldResetsAt) {
+		fields = append(fields, accountimagequotawindow.FieldResetsAt)
+	}
+	if m.FieldCleared(accountimagequotawindow.FieldWindowStartedAt) {
+		fields = append(fields, accountimagequotawindow.FieldWindowStartedAt)
+	}
+	if m.FieldCleared(accountimagequotawindow.FieldLastErrorCode) {
+		fields = append(fields, accountimagequotawindow.FieldLastErrorCode)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AccountImageQuotaWindowMutation) ClearField(name string) error {
+	switch name {
+	case accountimagequotawindow.FieldLimitTotal:
+		m.ClearLimitTotal()
+		return nil
+	case accountimagequotawindow.FieldRemaining:
+		m.ClearRemaining()
+		return nil
+	case accountimagequotawindow.FieldUsed:
+		m.ClearUsed()
+		return nil
+	case accountimagequotawindow.FieldResetsAt:
+		m.ClearResetsAt()
+		return nil
+	case accountimagequotawindow.FieldWindowStartedAt:
+		m.ClearWindowStartedAt()
+		return nil
+	case accountimagequotawindow.FieldLastErrorCode:
+		m.ClearLastErrorCode()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountImageQuotaWindow nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AccountImageQuotaWindowMutation) ResetField(name string) error {
+	switch name {
+	case accountimagequotawindow.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case accountimagequotawindow.FieldBackendID:
+		m.ResetBackendID()
+		return nil
+	case accountimagequotawindow.FieldQuotaKind:
+		m.ResetQuotaKind()
+		return nil
+	case accountimagequotawindow.FieldWindowKind:
+		m.ResetWindowKind()
+		return nil
+	case accountimagequotawindow.FieldLimitTotal:
+		m.ResetLimitTotal()
+		return nil
+	case accountimagequotawindow.FieldRemaining:
+		m.ResetRemaining()
+		return nil
+	case accountimagequotawindow.FieldUsed:
+		m.ResetUsed()
+		return nil
+	case accountimagequotawindow.FieldResetsAt:
+		m.ResetResetsAt()
+		return nil
+	case accountimagequotawindow.FieldWindowStartedAt:
+		m.ResetWindowStartedAt()
+		return nil
+	case accountimagequotawindow.FieldObservedAt:
+		m.ResetObservedAt()
+		return nil
+	case accountimagequotawindow.FieldSource:
+		m.ResetSource()
+		return nil
+	case accountimagequotawindow.FieldConfidence:
+		m.ResetConfidence()
+		return nil
+	case accountimagequotawindow.FieldLastErrorCode:
+		m.ResetLastErrorCode()
+		return nil
+	case accountimagequotawindow.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case accountimagequotawindow.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountImageQuotaWindow field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AccountImageQuotaWindowMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AccountImageQuotaWindowMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AccountImageQuotaWindowMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AccountImageQuotaWindowMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AccountImageQuotaWindowMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AccountImageQuotaWindowMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown AccountImageQuotaWindow unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AccountImageQuotaWindowMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown AccountImageQuotaWindow edge %s", name)
 }
 
 // AnnouncementMutation represents an operation that mutates the Announcement nodes in the graph.

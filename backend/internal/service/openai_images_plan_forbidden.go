@@ -67,6 +67,7 @@ func (s *RateLimitService) HandleOpenAIImagePlanForbidden(ctx context.Context, a
 		}
 	}
 	resetAt := time.Now().Add(cooldown)
+	s.zeroImageQuota(ctx, account, resetAt, openAIImagePlanForbiddenReason)
 	if err := s.accountRepo.SetModelRateLimit(ctx, account.ID, openAIImageGenerationRateLimitKey, resetAt, openAIImagePlanForbiddenReason); err != nil {
 		slog.Warn("openai_image_plan_forbidden_set_model_rate_limit_failed", "account_id", account.ID, "scope", openAIImageGenerationRateLimitKey, "error", err)
 		return true

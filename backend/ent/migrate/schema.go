@@ -266,6 +266,48 @@ var (
 			},
 		},
 	}
+	// AccountImageQuotaWindowsColumns holds the columns for the "account_image_quota_windows" table.
+	AccountImageQuotaWindowsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "backend_id", Type: field.TypeString, Size: 32},
+		{Name: "quota_kind", Type: field.TypeString, Size: 32},
+		{Name: "window_kind", Type: field.TypeString, Size: 16, Default: "unknown"},
+		{Name: "limit_total", Type: field.TypeInt, Nullable: true},
+		{Name: "remaining", Type: field.TypeInt, Nullable: true},
+		{Name: "used", Type: field.TypeInt, Nullable: true},
+		{Name: "resets_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "window_started_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "observed_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "source", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "confidence", Type: field.TypeString, Size: 16, Default: "estimated"},
+		{Name: "last_error_code", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// AccountImageQuotaWindowsTable holds the schema information for the "account_image_quota_windows" table.
+	AccountImageQuotaWindowsTable = &schema.Table{
+		Name:       "account_image_quota_windows",
+		Columns:    AccountImageQuotaWindowsColumns,
+		PrimaryKey: []*schema.Column{AccountImageQuotaWindowsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "accountimagequotawindow_account_id_backend_id_quota_kind",
+				Unique:  true,
+				Columns: []*schema.Column{AccountImageQuotaWindowsColumns[1], AccountImageQuotaWindowsColumns[2], AccountImageQuotaWindowsColumns[3]},
+			},
+			{
+				Name:    "accountimagequotawindow_backend_id_remaining_resets_at",
+				Unique:  false,
+				Columns: []*schema.Column{AccountImageQuotaWindowsColumns[2], AccountImageQuotaWindowsColumns[6], AccountImageQuotaWindowsColumns[8]},
+			},
+			{
+				Name:    "accountimagequotawindow_resets_at",
+				Unique:  false,
+				Columns: []*schema.Column{AccountImageQuotaWindowsColumns[8]},
+			},
+		},
+	}
 	// AnnouncementsColumns holds the columns for the "announcements" table.
 	AnnouncementsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2377,6 +2419,7 @@ var (
 		APIKeysTable,
 		AccountsTable,
 		AccountGroupsTable,
+		AccountImageQuotaWindowsTable,
 		AnnouncementsTable,
 		AnnouncementReadsTable,
 		AuthIdentitiesTable,
@@ -2439,6 +2482,9 @@ func init() {
 	AccountGroupsTable.ForeignKeys[1].RefTable = GroupsTable
 	AccountGroupsTable.Annotation = &entsql.Annotation{
 		Table: "account_groups",
+	}
+	AccountImageQuotaWindowsTable.Annotation = &entsql.Annotation{
+		Table: "account_image_quota_windows",
 	}
 	AnnouncementsTable.Annotation = &entsql.Annotation{
 		Table: "announcements",

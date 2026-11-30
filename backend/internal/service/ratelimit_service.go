@@ -35,6 +35,7 @@ type RateLimitService struct {
 	timeoutCounterCache       TimeoutCounterCache
 	openAI403CounterCache     OpenAI403CounterCache
 	settingService            *SettingService
+	imageQuotaRepo            ImageQuotaRepository
 	tokenCacheInvalidator     TokenCacheInvalidator
 	runtimeBlocker            AccountRuntimeBlocker
 	openAIIPUnauthorized      openAIIPUnauthorizedStreak
@@ -158,6 +159,11 @@ func (s *RateLimitService) SetOpenAI403CounterCache(cache OpenAI403CounterCache)
 // SetSettingService 设置系统设置服务（可选依赖）
 func (s *RateLimitService) SetSettingService(settingService *SettingService) {
 	s.settingService = settingService
+}
+
+// SetImageQuotaRepository 设置图片额度窗口存储（可选依赖）
+func (s *RateLimitService) SetImageQuotaRepository(repo ImageQuotaRepository) {
+	s.imageQuotaRepo = repo
 }
 
 // SetTokenCacheInvalidator 设置 token 缓存清理器（可选依赖）
@@ -2641,6 +2647,7 @@ func (s *RateLimitService) HandleOpenAIImageRateLimit(ctx context.Context, accou
 	}
 
 	resetAt := openAIImageRateLimitResetAt(headers, responseBody)
+	s.zeroImageQuota(ctx, account, resetAt, openAIImageRateLimitReason)
 	if err := s.accountRepo.SetModelRateLimit(ctx, account.ID, openAIImageGenerationRateLimitKey, resetAt, openAIImageRateLimitReason); err != nil {
 		slog.Warn("openai_image_rate_limit_set_model_rate_limit_failed", "account_id", account.ID, "scope", openAIImageGenerationRateLimitKey, "error", err)
 		return true
@@ -2702,6 +2709,7 @@ func (s *RateLimitService) HandleOpenAIImageCapabilityLoss(ctx context.Context, 
 	}
 
 	resetAt := time.Now().Add(openAIImageCapabilityLossCooldown)
+	s.zeroImageQuota(ctx, account, resetAt, openAIImageCapabilityLossReason)
 	if err := s.accountRepo.SetModelRateLimit(ctx, account.ID, openAIImageGenerationRateLimitKey, resetAt, openAIImageCapabilityLossReason); err != nil {
 		slog.Warn("openai_image_capability_loss_set_model_rate_limit_failed", "account_id", account.ID, "scope", openAIImageGenerationRateLimitKey, "error", err)
 		return true

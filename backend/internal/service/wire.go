@@ -638,6 +638,9 @@ func ProvideRateLimitService(
 	}
 	svc.SetTimeoutCounterCache(timeoutCounterCache)
 	svc.SetOpenAI403CounterCache(openAI403CounterCache)
+	if quotaRepo, ok := accountRepo.(ImageQuotaRepository); ok {
+		svc.SetImageQuotaRepository(quotaRepo)
+	}
 	svc.SetSettingService(settingService)
 	svc.SetTokenCacheInvalidator(tokenCacheInvalidator)
 	svc.SetOllamaCloudUsageProbeScheduler(ollamaCloudUsage)

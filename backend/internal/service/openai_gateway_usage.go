@@ -175,6 +175,9 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		s.rateLimitService.ResetOpenAI403Counter(ctx, input.Account.ID)
 	}
 
+	// Passive per-account image quota observation; never affects billing.
+	s.observeImageQuotaSuccess(ctx, input.Account, result)
+
 	apiKey := input.APIKey
 	user := input.User
 	account := input.Account

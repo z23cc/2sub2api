@@ -17,6 +17,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/accountgroup"
+	"github.com/Wei-Shaw/sub2api/ent/accountimagequotawindow"
 	"github.com/Wei-Shaw/sub2api/ent/announcement"
 	"github.com/Wei-Shaw/sub2api/ent/announcementread"
 	"github.com/Wei-Shaw/sub2api/ent/apikey"
@@ -77,6 +78,8 @@ type Client struct {
 	Account *AccountClient
 	// AccountGroup is the client for interacting with the AccountGroup builders.
 	AccountGroup *AccountGroupClient
+	// AccountImageQuotaWindow is the client for interacting with the AccountImageQuotaWindow builders.
+	AccountImageQuotaWindow *AccountImageQuotaWindowClient
 	// Announcement is the client for interacting with the Announcement builders.
 	Announcement *AnnouncementClient
 	// AnnouncementRead is the client for interacting with the AnnouncementRead builders.
@@ -179,6 +182,7 @@ func (c *Client) init() {
 	c.APIKey = NewAPIKeyClient(c.config)
 	c.Account = NewAccountClient(c.config)
 	c.AccountGroup = NewAccountGroupClient(c.config)
+	c.AccountImageQuotaWindow = NewAccountImageQuotaWindowClient(c.config)
 	c.Announcement = NewAnnouncementClient(c.config)
 	c.AnnouncementRead = NewAnnouncementReadClient(c.config)
 	c.AuthIdentity = NewAuthIdentityClient(c.config)
@@ -318,6 +322,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		APIKey:                        NewAPIKeyClient(cfg),
 		Account:                       NewAccountClient(cfg),
 		AccountGroup:                  NewAccountGroupClient(cfg),
+		AccountImageQuotaWindow:       NewAccountImageQuotaWindowClient(cfg),
 		Announcement:                  NewAnnouncementClient(cfg),
 		AnnouncementRead:              NewAnnouncementReadClient(cfg),
 		AuthIdentity:                  NewAuthIdentityClient(cfg),
@@ -384,6 +389,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		APIKey:                        NewAPIKeyClient(cfg),
 		Account:                       NewAccountClient(cfg),
 		AccountGroup:                  NewAccountGroupClient(cfg),
+		AccountImageQuotaWindow:       NewAccountImageQuotaWindowClient(cfg),
 		Announcement:                  NewAnnouncementClient(cfg),
 		AnnouncementRead:              NewAnnouncementReadClient(cfg),
 		AuthIdentity:                  NewAuthIdentityClient(cfg),
@@ -457,18 +463,18 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.APIKey, c.Account, c.AccountGroup, c.Announcement, c.AnnouncementRead,
-		c.AuthIdentity, c.AuthIdentityChannel, c.BatchImageEvent, c.BatchImageItem,
-		c.BatchImageJob, c.ChannelMonitor, c.ChannelMonitorDailyRollup,
-		c.ChannelMonitorHistory, c.ChannelMonitorRequestTemplate,
-		c.CompositeModelRoute, c.ErrorPassthroughRule, c.Group, c.IdempotencyRecord,
-		c.IdentityAdoptionDecision, c.LotteryAccount, c.LotteryContribution,
-		c.LotteryDraw, c.LotteryInvitation, c.LotteryInviteLink, c.LotteryLedger,
-		c.LotteryPool, c.LotteryPrize, c.PaymentAuditLog, c.PaymentOrder,
-		c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode, c.PromoCodeUsage,
-		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
-		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
-		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
+		c.APIKey, c.Account, c.AccountGroup, c.AccountImageQuotaWindow, c.Announcement,
+		c.AnnouncementRead, c.AuthIdentity, c.AuthIdentityChannel, c.BatchImageEvent,
+		c.BatchImageItem, c.BatchImageJob, c.ChannelMonitor,
+		c.ChannelMonitorDailyRollup, c.ChannelMonitorHistory,
+		c.ChannelMonitorRequestTemplate, c.CompositeModelRoute, c.ErrorPassthroughRule,
+		c.Group, c.IdempotencyRecord, c.IdentityAdoptionDecision, c.LotteryAccount,
+		c.LotteryContribution, c.LotteryDraw, c.LotteryInvitation, c.LotteryInviteLink,
+		c.LotteryLedger, c.LotteryPool, c.LotteryPrize, c.PaymentAuditLog,
+		c.PaymentOrder, c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode,
+		c.PromoCodeUsage, c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting,
+		c.SubscriptionPlan, c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog,
+		c.User, c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
 		c.UserPlatformQuota, c.UserSubscription,
 	} {
 		n.Use(hooks...)
@@ -479,18 +485,18 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.APIKey, c.Account, c.AccountGroup, c.Announcement, c.AnnouncementRead,
-		c.AuthIdentity, c.AuthIdentityChannel, c.BatchImageEvent, c.BatchImageItem,
-		c.BatchImageJob, c.ChannelMonitor, c.ChannelMonitorDailyRollup,
-		c.ChannelMonitorHistory, c.ChannelMonitorRequestTemplate,
-		c.CompositeModelRoute, c.ErrorPassthroughRule, c.Group, c.IdempotencyRecord,
-		c.IdentityAdoptionDecision, c.LotteryAccount, c.LotteryContribution,
-		c.LotteryDraw, c.LotteryInvitation, c.LotteryInviteLink, c.LotteryLedger,
-		c.LotteryPool, c.LotteryPrize, c.PaymentAuditLog, c.PaymentOrder,
-		c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode, c.PromoCodeUsage,
-		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
-		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
-		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
+		c.APIKey, c.Account, c.AccountGroup, c.AccountImageQuotaWindow, c.Announcement,
+		c.AnnouncementRead, c.AuthIdentity, c.AuthIdentityChannel, c.BatchImageEvent,
+		c.BatchImageItem, c.BatchImageJob, c.ChannelMonitor,
+		c.ChannelMonitorDailyRollup, c.ChannelMonitorHistory,
+		c.ChannelMonitorRequestTemplate, c.CompositeModelRoute, c.ErrorPassthroughRule,
+		c.Group, c.IdempotencyRecord, c.IdentityAdoptionDecision, c.LotteryAccount,
+		c.LotteryContribution, c.LotteryDraw, c.LotteryInvitation, c.LotteryInviteLink,
+		c.LotteryLedger, c.LotteryPool, c.LotteryPrize, c.PaymentAuditLog,
+		c.PaymentOrder, c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode,
+		c.PromoCodeUsage, c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting,
+		c.SubscriptionPlan, c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog,
+		c.User, c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
 		c.UserPlatformQuota, c.UserSubscription,
 	} {
 		n.Intercept(interceptors...)
@@ -506,6 +512,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Account.mutate(ctx, m)
 	case *AccountGroupMutation:
 		return c.AccountGroup.mutate(ctx, m)
+	case *AccountImageQuotaWindowMutation:
+		return c.AccountImageQuotaWindow.mutate(ctx, m)
 	case *AnnouncementMutation:
 		return c.Announcement.mutate(ctx, m)
 	case *AnnouncementReadMutation:
@@ -1126,6 +1134,139 @@ func (c *AccountGroupClient) mutate(ctx context.Context, m *AccountGroupMutation
 		return (&AccountGroupDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AccountGroup mutation op: %q", m.Op())
+	}
+}
+
+// AccountImageQuotaWindowClient is a client for the AccountImageQuotaWindow schema.
+type AccountImageQuotaWindowClient struct {
+	config
+}
+
+// NewAccountImageQuotaWindowClient returns a client for the AccountImageQuotaWindow from the given config.
+func NewAccountImageQuotaWindowClient(c config) *AccountImageQuotaWindowClient {
+	return &AccountImageQuotaWindowClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `accountimagequotawindow.Hooks(f(g(h())))`.
+func (c *AccountImageQuotaWindowClient) Use(hooks ...Hook) {
+	c.hooks.AccountImageQuotaWindow = append(c.hooks.AccountImageQuotaWindow, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `accountimagequotawindow.Intercept(f(g(h())))`.
+func (c *AccountImageQuotaWindowClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AccountImageQuotaWindow = append(c.inters.AccountImageQuotaWindow, interceptors...)
+}
+
+// Create returns a builder for creating a AccountImageQuotaWindow entity.
+func (c *AccountImageQuotaWindowClient) Create() *AccountImageQuotaWindowCreate {
+	mutation := newAccountImageQuotaWindowMutation(c.config, OpCreate)
+	return &AccountImageQuotaWindowCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AccountImageQuotaWindow entities.
+func (c *AccountImageQuotaWindowClient) CreateBulk(builders ...*AccountImageQuotaWindowCreate) *AccountImageQuotaWindowCreateBulk {
+	return &AccountImageQuotaWindowCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AccountImageQuotaWindowClient) MapCreateBulk(slice any, setFunc func(*AccountImageQuotaWindowCreate, int)) *AccountImageQuotaWindowCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AccountImageQuotaWindowCreateBulk{err: fmt.Errorf("calling to AccountImageQuotaWindowClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AccountImageQuotaWindowCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AccountImageQuotaWindowCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AccountImageQuotaWindow.
+func (c *AccountImageQuotaWindowClient) Update() *AccountImageQuotaWindowUpdate {
+	mutation := newAccountImageQuotaWindowMutation(c.config, OpUpdate)
+	return &AccountImageQuotaWindowUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AccountImageQuotaWindowClient) UpdateOne(_m *AccountImageQuotaWindow) *AccountImageQuotaWindowUpdateOne {
+	mutation := newAccountImageQuotaWindowMutation(c.config, OpUpdateOne, withAccountImageQuotaWindow(_m))
+	return &AccountImageQuotaWindowUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AccountImageQuotaWindowClient) UpdateOneID(id int64) *AccountImageQuotaWindowUpdateOne {
+	mutation := newAccountImageQuotaWindowMutation(c.config, OpUpdateOne, withAccountImageQuotaWindowID(id))
+	return &AccountImageQuotaWindowUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AccountImageQuotaWindow.
+func (c *AccountImageQuotaWindowClient) Delete() *AccountImageQuotaWindowDelete {
+	mutation := newAccountImageQuotaWindowMutation(c.config, OpDelete)
+	return &AccountImageQuotaWindowDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AccountImageQuotaWindowClient) DeleteOne(_m *AccountImageQuotaWindow) *AccountImageQuotaWindowDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AccountImageQuotaWindowClient) DeleteOneID(id int64) *AccountImageQuotaWindowDeleteOne {
+	builder := c.Delete().Where(accountimagequotawindow.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AccountImageQuotaWindowDeleteOne{builder}
+}
+
+// Query returns a query builder for AccountImageQuotaWindow.
+func (c *AccountImageQuotaWindowClient) Query() *AccountImageQuotaWindowQuery {
+	return &AccountImageQuotaWindowQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAccountImageQuotaWindow},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AccountImageQuotaWindow entity by its id.
+func (c *AccountImageQuotaWindowClient) Get(ctx context.Context, id int64) (*AccountImageQuotaWindow, error) {
+	return c.Query().Where(accountimagequotawindow.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AccountImageQuotaWindowClient) GetX(ctx context.Context, id int64) *AccountImageQuotaWindow {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *AccountImageQuotaWindowClient) Hooks() []Hook {
+	return c.hooks.AccountImageQuotaWindow
+}
+
+// Interceptors returns the client interceptors.
+func (c *AccountImageQuotaWindowClient) Interceptors() []Interceptor {
+	return c.inters.AccountImageQuotaWindow
+}
+
+func (c *AccountImageQuotaWindowClient) mutate(ctx context.Context, m *AccountImageQuotaWindowMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AccountImageQuotaWindowCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AccountImageQuotaWindowUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AccountImageQuotaWindowUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AccountImageQuotaWindowDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AccountImageQuotaWindow mutation op: %q", m.Op())
 	}
 }
 
@@ -7973,30 +8114,32 @@ func (c *UserSubscriptionClient) mutate(ctx context.Context, m *UserSubscription
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		APIKey, Account, AccountGroup, Announcement, AnnouncementRead, AuthIdentity,
-		AuthIdentityChannel, BatchImageEvent, BatchImageItem, BatchImageJob,
-		ChannelMonitor, ChannelMonitorDailyRollup, ChannelMonitorHistory,
-		ChannelMonitorRequestTemplate, CompositeModelRoute, ErrorPassthroughRule,
-		Group, IdempotencyRecord, IdentityAdoptionDecision, LotteryAccount,
-		LotteryContribution, LotteryDraw, LotteryInvitation, LotteryInviteLink,
-		LotteryLedger, LotteryPool, LotteryPrize, PaymentAuditLog, PaymentOrder,
-		PaymentProviderInstance, PendingAuthSession, PromoCode, PromoCodeUsage, Proxy,
-		RedeemCode, SecuritySecret, Setting, SubscriptionPlan, TLSFingerprintProfile,
-		UsageCleanupTask, UsageLog, User, UserAllowedGroup, UserAttributeDefinition,
-		UserAttributeValue, UserPlatformQuota, UserSubscription []ent.Hook
+		APIKey, Account, AccountGroup, AccountImageQuotaWindow, Announcement,
+		AnnouncementRead, AuthIdentity, AuthIdentityChannel, BatchImageEvent,
+		BatchImageItem, BatchImageJob, ChannelMonitor, ChannelMonitorDailyRollup,
+		ChannelMonitorHistory, ChannelMonitorRequestTemplate, CompositeModelRoute,
+		ErrorPassthroughRule, Group, IdempotencyRecord, IdentityAdoptionDecision,
+		LotteryAccount, LotteryContribution, LotteryDraw, LotteryInvitation,
+		LotteryInviteLink, LotteryLedger, LotteryPool, LotteryPrize, PaymentAuditLog,
+		PaymentOrder, PaymentProviderInstance, PendingAuthSession, PromoCode,
+		PromoCodeUsage, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
+		TLSFingerprintProfile, UsageCleanupTask, UsageLog, User, UserAllowedGroup,
+		UserAttributeDefinition, UserAttributeValue, UserPlatformQuota,
+		UserSubscription []ent.Hook
 	}
 	inters struct {
-		APIKey, Account, AccountGroup, Announcement, AnnouncementRead, AuthIdentity,
-		AuthIdentityChannel, BatchImageEvent, BatchImageItem, BatchImageJob,
-		ChannelMonitor, ChannelMonitorDailyRollup, ChannelMonitorHistory,
-		ChannelMonitorRequestTemplate, CompositeModelRoute, ErrorPassthroughRule,
-		Group, IdempotencyRecord, IdentityAdoptionDecision, LotteryAccount,
-		LotteryContribution, LotteryDraw, LotteryInvitation, LotteryInviteLink,
-		LotteryLedger, LotteryPool, LotteryPrize, PaymentAuditLog, PaymentOrder,
-		PaymentProviderInstance, PendingAuthSession, PromoCode, PromoCodeUsage, Proxy,
-		RedeemCode, SecuritySecret, Setting, SubscriptionPlan, TLSFingerprintProfile,
-		UsageCleanupTask, UsageLog, User, UserAllowedGroup, UserAttributeDefinition,
-		UserAttributeValue, UserPlatformQuota, UserSubscription []ent.Interceptor
+		APIKey, Account, AccountGroup, AccountImageQuotaWindow, Announcement,
+		AnnouncementRead, AuthIdentity, AuthIdentityChannel, BatchImageEvent,
+		BatchImageItem, BatchImageJob, ChannelMonitor, ChannelMonitorDailyRollup,
+		ChannelMonitorHistory, ChannelMonitorRequestTemplate, CompositeModelRoute,
+		ErrorPassthroughRule, Group, IdempotencyRecord, IdentityAdoptionDecision,
+		LotteryAccount, LotteryContribution, LotteryDraw, LotteryInvitation,
+		LotteryInviteLink, LotteryLedger, LotteryPool, LotteryPrize, PaymentAuditLog,
+		PaymentOrder, PaymentProviderInstance, PendingAuthSession, PromoCode,
+		PromoCodeUsage, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
+		TLSFingerprintProfile, UsageCleanupTask, UsageLog, User, UserAllowedGroup,
+		UserAttributeDefinition, UserAttributeValue, UserPlatformQuota,
+		UserSubscription []ent.Interceptor
 	}
 )
 

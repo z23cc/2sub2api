@@ -245,6 +245,51 @@ export default {
         hint: '显示格式为“分组名 / 基础分 / 粘性加分”。基础分按当前筛选条件限定的候选账号计算，包含优先级、负载、排队、错误率、首包延迟、重置窗口、额度余量、计费倍率等因子；粘性加分只在开启粘性加权时用于 previous_response_id 或 session_hash。分数越大越优先。'
       },
       usageWindowsHint: '“5h / 7d”是上游账号（如 OpenAI ChatGPT、Claude）官方的滚动用量窗口限制，由上游对账号设定，并非 sub2api 配置，也与你映射的模型无关。窗口滚动到期后用量会自动重置，无法在 sub2api 端解除该限制。',
+      imageQuota: {
+        column: '出图',
+        columnHint: '账号经 chatgpt_web 出图的配额窗口。上游不公布额度上限，所以这里只显示本窗口已画张数和恢复时刻，不显示百分比；带 ~ 的时刻是估算值。不经 chatgpt_web 出图的账号显示“-”。',
+        used: '已画 {count} 张',
+        status: {
+          available: '可用',
+          cooling: '配额用尽',
+          blocked: '临时封锁',
+          accountError: '账号异常',
+          inactive: '已停用'
+        },
+        resetsIn: '{time} 恢复（还有 {duration}）',
+        resetPending: '{time} 已到恢复时间，待刷新',
+        windowSince: '本窗口 {time} 起',
+        neverObserved: '尚无出图记录',
+        blockedUntil: '{time} 解除',
+        estimatedHint: '恢复时刻为估算值：上游没有直接给出，是按已观测到的窗口推算的。',
+        staleHint: '配额数据可能已过时：距上次观测已较久，实际恢复时刻可能不同。',
+        lastErrorCode: '最近错误：{code}',
+        loadFailed: '加载失败',
+        duration: {
+          lessThanMinute: '不到 1 分钟',
+          minutes: '{minutes} 分',
+          hoursMinutes: '{hours} 小时 {minutes} 分',
+          daysHours: '{days} 天 {hours} 小时'
+        },
+        pool: {
+          title: '出图池 · {backend}',
+          scope: '分组：{group}',
+          refresh: '刷新',
+          available: '此刻可用',
+          cooling: '配额冷却中',
+          disabled: '已禁用',
+          total: '分组总数',
+          nextReset: '下一个账号 {time} 恢复（还有 {duration}）',
+          recoveryTitle: '恢复节奏（累计可用）',
+          now: '现在',
+          breakdownTitle: '状态拆分',
+          breakdownAvailable: '可用',
+          breakdownCooling: '配额冷却',
+          breakdownDisabled: '已禁用',
+          breakdownBlocked: '临时封锁',
+          loadFailed: '出图池取数失败，点“刷新”重试'
+        }
+      },
       ollamaCloud: {
         title: 'Ollama Cloud 用量',
         sessionSecurityHint: '浏览器会话会加密落库，且只发送到固定的 Ollama 官方设置页。',

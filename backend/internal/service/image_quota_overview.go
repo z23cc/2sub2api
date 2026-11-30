@@ -167,18 +167,45 @@ type ImageQuotaOverviewLister interface {
 	ListImageQuotaWindows(ctx context.Context, accountIDs []int64, backendID string) (map[int64]*AccountImageQuotaWindow, error)
 }
 
-// ImageQuotaOverview assembles the admin view for a set of accounts: one row
-// per account plus the pool summary above the table.
+// ImageQuotaOverview assembles the pool view for a set of accounts the caller
+// has already scoped to a group that routes this backend. Use
+// ImageQuotaRowStates for per-account rows, whose scope is the table's filter
+// rather than a routing group.
 //
 // The repository read is reached through an optional interface rather than
 // ImageQuotaRepository itself, because this is an admin read and the gateway's
 // hot-path contract should not grow for it.
 func (s *OpenAIGatewayService) ImageQuotaOverview(ctx context.Context, accounts []*Account, backendID string) (*ImageQuotaOverview, error) {
+	backendID = imageBackendIDOrDefault(backendID)
+	return s.imageQuotaOverview(ctx, accounts, backendID, s.imageBackendSupportsAccount(backendID))
+}
+
+// ImageQuotaRowStates is the per-account view the admin table renders. It
+// differs from ImageQuotaOverview in one way: an account is reported only when
+// one of its own groups routes this backend.
+//
+// The backend's SupportsAccount knows only platform and credential type, which
+// is the right test for a pool already scoped to a routing group. A row
+// request is not scoped that way — the table may show any page of any filter —
+// so without this an OpenAI OAuth account in a group that never draws would be
+// reported as "available", claiming image capacity that no request can reach.
+//
+// This reads account.Groups, which the admin account read populates together
+// with each group's policy, so it costs no extra query.
+func (s *OpenAIGatewayService) ImageQuotaRowStates(ctx context.Context, accounts []*Account, backendID string) (*ImageQuotaOverview, error) {
+	backendID = imageBackendIDOrDefault(backendID)
+	return s.imageQuotaOverview(ctx, accounts, backendID, s.imageBackendRoutesAccount(backendID))
+}
+
+func imageBackendIDOrDefault(backendID string) string {
 	if backendID == "" {
-		backendID = ImageBackendChatGPTWeb
+		return ImageBackendChatGPTWeb
 	}
+	return backendID
+}
+
+func (s *OpenAIGatewayService) imageQuotaOverview(ctx context.Context, accounts []*Account, backendID string, supports func(*Account) bool) (*ImageQuotaOverview, error) {
 	now := time.Now()
-	supports := s.imageBackendSupportsAccount(backendID)
 	if s == nil || s.imageQuotaRepo == nil || len(accounts) == 0 {
 		return BuildImageQuotaOverview(accounts, nil, backendID, now, supports), nil
 	}
@@ -215,6 +242,37 @@ func (s *OpenAIGatewayService) imageBackendSupportsAccount(backendID string) fun
 		return nil
 	}
 	return backend.SupportsAccount
+}
+
+// imageBackendRoutesAccount narrows the backend's own eligibility test to
+// accounts that sit in at least one group routing this backend.
+//
+// An account in no group is never a candidate: the scheduler picks from the
+// requesting group's pool, and a request with no group gets no gate, under
+// which chatgpt_web — being opt-in — is not a candidate at all.
+func (s *OpenAIGatewayService) imageBackendRoutesAccount(backendID string) func(*Account) bool {
+	supports := s.imageBackendSupportsAccount(backendID)
+	return func(account *Account) bool {
+		if account == nil {
+			return false
+		}
+		if supports != nil && !supports(account) {
+			return false
+		}
+		return accountGroupRoutesImageBackend(account, backendID)
+	}
+}
+
+func accountGroupRoutesImageBackend(account *Account, backendID string) bool {
+	if account == nil {
+		return false
+	}
+	for _, group := range account.Groups {
+		if GroupRoutesImageBackend(group, backendID) {
+			return true
+		}
+	}
+	return false
 }
 
 // GroupRoutesImageBackend reports whether the group's policy orders this

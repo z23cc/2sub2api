@@ -1770,6 +1770,45 @@ export interface AccountUsageInfo {
   error?: string            // usage 获取失败时的错误信息
 }
 
+// 出图配额（chatgpt_web 等图片后端）。上游从不返回额度上限，所以这里没有
+// limit/百分比字段：只有「已画几张」和「何时恢复」是确实知道的。
+export type ImageQuotaAvailability = 'available' | 'cooling' | 'disabled' | 'blocked'
+export type ImageQuotaConfidence = 'authoritative' | 'estimated' | 'stale'
+
+// 合资格账号恒有 entry；used/resets_at 缺失 = 从未观测过 = 可用。
+export interface AccountImageQuotaState {
+  account_id: number
+  backend_id: string
+  availability: ImageQuotaAvailability
+  used?: number | null
+  remaining?: number | null
+  resets_at?: string | null
+  window_started_at?: string | null
+  confidence?: ImageQuotaConfidence | null
+  last_error_code?: string | null
+  // 后端原样透传 account.status，取值集见 domain/constants.go：active|disabled|error
+  disabled_reason?: 'disabled' | 'error' | null
+  error_message?: string | null
+}
+
+export interface ImageQuotaRecoveryPoint {
+  at: string
+  cumulative: number
+}
+
+export interface ImageQuotaPoolSummary {
+  backend_id: string
+  // false = 该分组的图片后端策略根本不路由此后端（仅在请求带 group_id 时有意义）
+  eligible?: boolean
+  total: number
+  available: number
+  cooling: number
+  disabled: number
+  blocked: number
+  next_reset_at?: string | null
+  recovery: ImageQuotaRecoveryPoint[]
+}
+
 // OpenAI Codex usage snapshot (from response headers)
 export interface CodexUsageSnapshot {
   // Legacy fields (kept for backwards compatibility)

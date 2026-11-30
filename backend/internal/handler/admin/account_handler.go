@@ -3076,7 +3076,7 @@ func (h *AccountHandler) GetBatchImageQuota(c *gin.Context) {
 			response.ErrorFrom(c, err)
 			return
 		}
-		rows, err := h.openAIGatewayService.ImageQuotaOverview(ctx, accounts, backendID)
+		rows, err := h.openAIGatewayService.ImageQuotaRowStates(ctx, accounts, backendID)
 		if err != nil {
 			response.ErrorFrom(c, err)
 			return

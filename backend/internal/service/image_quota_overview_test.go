@@ -185,6 +185,32 @@ func TestOverview_DisabledCarriesReasonWithoutGuessingCause(t *testing.T) {
 	require.Equal(t, errored.ErrorMessage, state.ErrorMessage)
 }
 
+// A row request is not scoped to a routing group, so platform and credential
+// type alone are not enough: a paid OAuth account in a group that never draws
+// would otherwise be reported as image capacity no request can reach.
+func TestOverview_RowsOnlyCoverAccountsWhoseGroupRoutesTheBackend(t *testing.T) {
+	now := time.Now()
+	routing := &Group{ID: 3, ImageBackendPolicy: map[string][]string{"order": {ImageBackendChatGPTWeb}}}
+	other := &Group{ID: 2}
+
+	drawing := quotaAccount(1)
+	drawing.Groups = []*Group{other, routing} // one routing group is enough
+	paid := quotaAccount(2)
+	paid.Groups = []*Group{other}
+	ungrouped := quotaAccount(3)
+
+	supports := func(account *Account) bool {
+		return accountGroupRoutesImageBackend(account, ImageBackendChatGPTWeb)
+	}
+	overview := BuildImageQuotaOverview([]*Account{drawing, paid, ungrouped}, nil,
+		ImageBackendChatGPTWeb, now, supports)
+
+	require.Equal(t, 1, overview.Summary.Total)
+	require.Contains(t, overview.Accounts, int64(1))
+	require.NotContains(t, overview.Accounts, int64(2), "its group does not route chatgpt_web")
+	require.NotContains(t, overview.Accounts, int64(3), "no group means no gate, and chatgpt_web is opt-in")
+}
+
 func TestGroupRoutesImageBackend(t *testing.T) {
 	routed := &Group{ID: 3, ImageBackendPolicy: map[string][]string{
 		"order":    {ImageBackendChatGPTWeb},

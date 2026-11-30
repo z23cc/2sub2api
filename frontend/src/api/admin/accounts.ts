@@ -13,6 +13,8 @@ import type {
   UpdateAccountRequest,
   PaginatedResponse,
   AccountUsageInfo,
+  AccountImageQuotaState,
+  ImageQuotaPoolSummary,
   WindowStats,
   ClaudeModel,
   AccountUsageStatsResponse,
@@ -407,6 +409,30 @@ export async function getBatchUsage(accountIds: number[], force?: boolean): Prom
   const { data } = await apiClient.post<BatchAccountUsageResponse>('/admin/accounts/usage/batch', {
     account_ids: accountIds,
     force: force === true
+  })
+  return data
+}
+
+export interface BatchImageQuotaResponse {
+  // 只含合资格账号：不在 map 里 = 该后端不服务这个账号
+  accounts: Record<string, AccountImageQuotaState>
+  summary: ImageQuotaPoolSummary
+}
+
+/**
+ * Per-account image quota windows and/or a group's pool summary.
+ * account_ids drive the per-row states; group_id makes the backend compute the
+ * summary over the whole group instead of over account_ids.
+ */
+export async function getBatchImageQuota(request: {
+  accountIds?: number[]
+  groupId?: number
+  backendId?: string
+}): Promise<BatchImageQuotaResponse> {
+  const { data } = await apiClient.post<BatchImageQuotaResponse>('/admin/accounts/image-quota/batch', {
+    account_ids: request.accountIds,
+    group_id: request.groupId,
+    backend_id: request.backendId
   })
   return data
 }
@@ -1269,6 +1295,7 @@ export const accountsAPI = {
   clearError,
   getUsage,
   getBatchUsage,
+  getBatchImageQuota,
   getTodayStats,
   getBatchTodayStats,
   clearRateLimit,

@@ -213,6 +213,16 @@
             {{ t('admin.accounts.listPendingSyncAction') }}
           </button>
         </div>
+        <!-- 取数失败时也要渲染：面板消失和「分组没开 chatgpt_web」长得一样，排查时会被误读成配置没生效 -->
+        <ImageQuotaPoolPanel
+          v-if="imageQuotaPoolGroupId !== null && (imageQuotaPool?.eligible === true || imageQuotaPoolError)"
+          :summary="imageQuotaPool"
+          :group-name="groupsByID.get(imageQuotaPoolGroupId)?.name ?? `#${imageQuotaPoolGroupId}`"
+          :now="upstreamBillingNow"
+          :loading="imageQuotaPoolLoading"
+          :error="imageQuotaPoolError"
+          @refresh="loadImageQuotaPool"
+        />
       </template>
       <template #table>
         <AccountBulkActionsBar
@@ -361,6 +371,23 @@
           </template>
           <template #cell-groups="{ row }">
             <AccountGroupsCell :groups="accountGroupsForRow(row)" :max-display="4" />
+          </template>
+          <template #header-image_quota="{ column }">
+            <div class="flex items-center">
+              <span>{{ column.label }}</span>
+              <HelpTooltip :content="t('admin.accounts.imageQuota.columnHint')" width-class="w-72" />
+            </div>
+          </template>
+          <template #cell-image_quota="{ row }">
+            <AccountImageQuotaCell
+              :account="row"
+              :state="imageQuotaByAccountId[String(row.id)] ?? null"
+              :loading="imageQuotaLoadingByAccountId[String(row.id)] === true"
+              :error="imageQuotaErrorByAccountId[String(row.id)] === true"
+              :now="upstreamBillingNow"
+              :manual-refresh-token="usageManualRefreshToken"
+              :request-image-quota="queueImageQuota"
+            />
           </template>
           <template #header-usage="{ column }">
             <div class="flex items-center">
@@ -612,6 +639,9 @@ import ScheduledTestsPanel from '@/components/admin/account/ScheduledTestsPanel.
 import type { SelectOption } from '@/components/common/Select.vue'
 import AccountStatusIndicator from '@/components/account/AccountStatusIndicator.vue'
 import AccountUsageCell from '@/components/account/AccountUsageCell.vue'
+import AccountImageQuotaCell from '@/components/account/AccountImageQuotaCell.vue'
+import ImageQuotaPoolPanel from '@/components/account/ImageQuotaPoolPanel.vue'
+import { CHATGPT_WEB_IMAGE_BACKEND } from '@/utils/imageQuota'
 import AccountTodayStatsCell from '@/components/account/AccountTodayStatsCell.vue'
 import AccountGroupsCell from '@/components/account/AccountGroupsCell.vue'
 import SchedulableTimerControl from '@/components/account/SchedulableTimerControl.vue'
@@ -636,7 +666,7 @@ import { sanitizeUrl } from '@/utils/url'
 import { getFloatingPanelPosition } from '@/utils/floatingPanel'
 import { createAccountUpstreamModelAutoSync, type UpstreamModelSyncSummary } from '@/utils/accountUpstreamModelAutoSync'
 import { formatMultiplier } from '@/utils/formatters'
-import type { Account, AccountListItem, AccountPlatform, AccountSchedulerGroupScore, AccountType, AccountUsageInfo, Proxy as AccountProxy, AdminGroup, WindowStats, ClaudeModel, UpstreamBillingProbeSnapshot } from '@/types'
+import type { Account, AccountImageQuotaState, AccountListItem, AccountPlatform, AccountSchedulerGroupScore, AccountType, AccountUsageInfo, ImageQuotaPoolSummary, Proxy as AccountProxy, AdminGroup, WindowStats, ClaudeModel, UpstreamBillingProbeSnapshot } from '@/types'
 
 const { t } = useI18n()
 const appStore = useAppStore()
@@ -1068,6 +1098,74 @@ const queueBatchedUsage = (account: Account, options?: { force?: boolean }) => {
   }, 0)
 }
 
+// 出图配额：沿用 usage 的批量取数——单元格挂载时排队，同一 tick 合并成一次请求。
+// 与 usage 不同，移动端也取：这里只是一次 DB 读，不打上游，且「-」必须在任何视口下都只表示「该后端不服务此账号」。
+const imageQuotaByAccountId = ref<Record<string, AccountImageQuotaState | null>>({})
+const imageQuotaLoadingByAccountId = ref<Record<string, boolean>>({})
+const imageQuotaErrorByAccountId = ref<Record<string, boolean>>({})
+// 配额窗口是分钟级变化的，缓存只用于虚拟滚动重挂载时去重，不沿用 usage 的 5 分钟。
+const IMAGE_QUOTA_CACHE_TTL = 60 * 1000
+const imageQuotaFetchedAt = new Map<number, number>()
+const imageQuotaRequestTokenByAccountId = new Map<number, number>()
+const pendingImageQuotaIds = new Set<number>()
+let imageQuotaFlushTimer: ReturnType<typeof setTimeout> | null = null
+let imageQuotaRequestToken = 0
+
+const flushQueuedImageQuota = async () => {
+  imageQuotaFlushTimer = null
+  const accountIDs = Array.from(pendingImageQuotaIds)
+  pendingImageQuotaIds.clear()
+  if (accountIDs.length === 0) return
+
+  const requestTokens = new Map(accountIDs.map(id => [id, imageQuotaRequestTokenByAccountId.get(id)]))
+  const currentIDs = () => accountIDs.filter(id => imageQuotaRequestTokenByAccountId.get(id) === requestTokens.get(id))
+
+  try {
+    const result = await adminAPI.accounts.getBatchImageQuota({ accountIds: accountIDs, backendId: CHATGPT_WEB_IMAGE_BACKEND })
+    const states = result.accounts ?? {}
+    const now = Date.now()
+    const nextStates = { ...imageQuotaByAccountId.value }
+    const nextLoading = { ...imageQuotaLoadingByAccountId.value }
+    const nextErrors = { ...imageQuotaErrorByAccountId.value }
+    for (const accountID of currentIDs()) {
+      const key = String(accountID)
+      // 不在 map 里 = chatgpt_web 不服务这个账号，单元格显示「-」
+      nextStates[key] = states[key] ?? null
+      nextLoading[key] = false
+      nextErrors[key] = false
+      imageQuotaFetchedAt.set(accountID, now)
+    }
+    imageQuotaByAccountId.value = nextStates
+    imageQuotaLoadingByAccountId.value = nextLoading
+    imageQuotaErrorByAccountId.value = nextErrors
+  } catch (error) {
+    const nextLoading = { ...imageQuotaLoadingByAccountId.value }
+    const nextErrors = { ...imageQuotaErrorByAccountId.value }
+    for (const accountID of currentIDs()) {
+      nextLoading[String(accountID)] = false
+      nextErrors[String(accountID)] = true
+    }
+    imageQuotaLoadingByAccountId.value = nextLoading
+    imageQuotaErrorByAccountId.value = nextErrors
+    console.error('Failed to load account image quota batch:', error)
+  }
+}
+
+const queueImageQuota = (account: AccountListItem, options?: { force?: boolean }) => {
+  const key = String(account.id)
+  const fetchedAt = imageQuotaFetchedAt.get(account.id)
+  if (!options?.force && key in imageQuotaByAccountId.value && fetchedAt !== undefined && Date.now() - fetchedAt < IMAGE_QUOTA_CACHE_TTL) {
+    return
+  }
+  imageQuotaRequestTokenByAccountId.set(account.id, ++imageQuotaRequestToken)
+  imageQuotaLoadingByAccountId.value = { ...imageQuotaLoadingByAccountId.value, [key]: true }
+  pendingImageQuotaIds.add(account.id)
+  if (imageQuotaFlushTimer !== null) return
+  imageQuotaFlushTimer = setTimeout(() => {
+    void flushQueuedImageQuota()
+  }, 0)
+}
+
 const refreshTodayStatsBatch = async () => {
   // Why this checks both columns:
   // - today_stats column shows dedicated today's metrics.
@@ -1317,6 +1415,46 @@ const {
     sort_order: sortState.sort_order
   }
 })
+
+// 出图池概览是分组级的：只在筛选了具体分组时请求，由后端按 group_id 统计整组；
+// 分组策略不路由 chatgpt_web 时后端返回 eligible=false，面板隐藏。
+const imageQuotaPoolGroupId = computed(() => {
+  const id = Number(params.group)
+  return Number.isInteger(id) && id > 0 ? id : null
+})
+const imageQuotaPool = ref<ImageQuotaPoolSummary | null>(null)
+const imageQuotaPoolLoading = ref(false)
+const imageQuotaPoolError = ref(false)
+let imageQuotaPoolRequest = 0
+const loadImageQuotaPool = async () => {
+  const groupId = imageQuotaPoolGroupId.value
+  const request = ++imageQuotaPoolRequest
+  if (groupId === null) {
+    imageQuotaPool.value = null
+    imageQuotaPoolError.value = false
+    imageQuotaPoolLoading.value = false
+    return
+  }
+  // 错误只在成功后清除：重试期间面板保持可见并显示加载中，而不是先消失再出现。
+  imageQuotaPoolLoading.value = true
+  try {
+    const result = await adminAPI.accounts.getBatchImageQuota({ groupId, backendId: CHATGPT_WEB_IMAGE_BACKEND })
+    if (request === imageQuotaPoolRequest) {
+      imageQuotaPool.value = result.summary
+      imageQuotaPoolError.value = false
+    }
+  } catch (error) {
+    if (request === imageQuotaPoolRequest) imageQuotaPoolError.value = true
+    console.error('Failed to load image quota pool:', error)
+  } finally {
+    if (request === imageQuotaPoolRequest) imageQuotaPoolLoading.value = false
+  }
+}
+watch(imageQuotaPoolGroupId, () => {
+  imageQuotaPool.value = null
+  imageQuotaPoolError.value = false
+  void loadImageQuotaPool()
+}, { immediate: true })
 
 const accountAddedNow = ref(Date.now())
 const accountAddedDeadlines = computed(() => {
@@ -1691,6 +1829,21 @@ watch(accounts, (rows) => {
   usageBatchRequestTokenByAccountId.value = Object.fromEntries(
     Object.entries(usageBatchRequestTokenByAccountId.value).filter(([key]) => visibleIDs.has(key))
   )
+  imageQuotaByAccountId.value = Object.fromEntries(
+    Object.entries(imageQuotaByAccountId.value).filter(([key]) => visibleIDs.has(key))
+  )
+  imageQuotaLoadingByAccountId.value = Object.fromEntries(
+    Object.entries(imageQuotaLoadingByAccountId.value).filter(([key]) => visibleIDs.has(key))
+  )
+  imageQuotaErrorByAccountId.value = Object.fromEntries(
+    Object.entries(imageQuotaErrorByAccountId.value).filter(([key]) => visibleIDs.has(key))
+  )
+  for (const accountID of [...imageQuotaRequestTokenByAccountId.keys()]) {
+    if (!visibleIDs.has(String(accountID))) {
+      imageQuotaRequestTokenByAccountId.delete(accountID)
+      imageQuotaFetchedAt.delete(accountID)
+    }
+  }
 })
 
 const isAnyModalOpen = computed(() => {
@@ -1852,7 +2005,7 @@ const refreshAccountsIncrementally = async () => {
 }
 
 const handleManualRefresh = async () => {
-  await Promise.all([load(), loadUpstreamBillingProbeGlobalState()])
+  await Promise.all([load(), loadUpstreamBillingProbeGlobalState(), loadImageQuotaPool()])
   // Force usage cells to refetch /usage on explicit user refresh.
   usageManualRefreshToken.value += 1
 }
@@ -2212,6 +2365,7 @@ const allColumns = computed(() => {
   if (!authStore.isSimpleMode) {
     c.push({ key: 'groups', label: t('admin.accounts.columns.groups'), sortable: false })
   }
+  c.push({ key: 'image_quota', label: t('admin.accounts.imageQuota.column'), sortable: false })
   c.push({ key: 'usage', label: t('admin.accounts.columns.usageWindows'), sortable: false })
   c.push(
     { key: 'proxy', label: t('admin.accounts.columns.proxy'), sortable: false },
@@ -3070,6 +3224,12 @@ onUnmounted(() => {
     usageBatchFlushTimer = null
   }
   pendingUsageBatchIds.clear()
+  if (imageQuotaFlushTimer !== null) {
+    clearTimeout(imageQuotaFlushTimer)
+    imageQuotaFlushTimer = null
+  }
+  pendingImageQuotaIds.clear()
+  imageQuotaPoolRequest++
   window.removeEventListener('scroll', handleScroll, true)
   window.removeEventListener('resize', handleViewportResize)
   document.removeEventListener('click', handleClickOutside)

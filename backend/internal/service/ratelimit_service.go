@@ -423,6 +423,12 @@ func (s *RateLimitService) handleUpstreamErrorAfterStreakReset(ctx context.Conte
 		_ = s.HandleOpenAIImageCapabilityLoss(ctx, account, statusCode, responseBody)
 		return false
 	}
+	// Bare plan denial for image requests: same image-only treatment, so it
+	// never reaches the escalating account-wide 403 counter below.
+	if isOpenAIImagesPlanForbidden(ctx, account, statusCode, responseBody) {
+		_ = s.HandleOpenAIImagePlanForbidden(ctx, account, statusCode, responseBody)
+		return false
+	}
 	// Anthropic's safeguard block is scoped to this conversation. It is not
 	// evidence that the account credentials or entitlement are invalid, so it
 	// must not reach custom error policies or account scheduling side effects.

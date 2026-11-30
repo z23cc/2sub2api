@@ -247,6 +247,17 @@ func (s *OpenAIGatewayService) handleOpenAIAccountUpstreamError(ctx context.Cont
 		return false
 	}
 
+	// A plan that cannot draw answers image requests with a bare 403
+	// {"detail":"Forbidden"}. Pause only this account's image generation;
+	// the credential keeps serving text and must not enter the generic 403
+	// streak that temp-unschedules and eventually disables the account.
+	if isOpenAIImagesPlanForbidden(ctx, account, statusCode, responseBody) {
+		if s != nil && s.rateLimitService != nil {
+			_ = s.rateLimitService.HandleOpenAIImagePlanForbidden(stateCtx, account, statusCode, responseBody)
+		}
+		return false
+	}
+
 	if s == nil || account == nil {
 		return false
 	}

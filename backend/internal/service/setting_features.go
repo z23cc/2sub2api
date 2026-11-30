@@ -837,6 +837,40 @@ func (s *SettingService) SetOpenAIImagesOAuthUnavailableCooldownSettings(ctx con
 	return s.settingRepo.Set(ctx, SettingKeyOpenAIImagesOAuthUnavailableCooldownSettings, string(data))
 }
 
+func (s *SettingService) GetOpenAIImagesPlanForbiddenCooldownSettings(ctx context.Context) (*OpenAIImagesPlanForbiddenCooldownSettings, error) {
+	value, err := s.settingRepo.GetValue(ctx, SettingKeyOpenAIImagesPlanForbiddenCooldownSettings)
+	if err != nil {
+		if errors.Is(err, ErrSettingNotFound) {
+			return DefaultOpenAIImagesPlanForbiddenCooldownSettings(), nil
+		}
+		return nil, fmt.Errorf("get OpenAI images plan forbidden cooldown settings: %w", err)
+	}
+	if value == "" {
+		return DefaultOpenAIImagesPlanForbiddenCooldownSettings(), nil
+	}
+
+	var settings OpenAIImagesPlanForbiddenCooldownSettings
+	if err := json.Unmarshal([]byte(value), &settings); err != nil ||
+		settings.CooldownMinutes <= 0 || settings.CooldownMinutes > openAIImagesPlanForbiddenMaxCooldownMinutes {
+		return DefaultOpenAIImagesPlanForbiddenCooldownSettings(), nil
+	}
+	return &settings, nil
+}
+
+func (s *SettingService) SetOpenAIImagesPlanForbiddenCooldownSettings(ctx context.Context, settings *OpenAIImagesPlanForbiddenCooldownSettings) error {
+	if settings == nil {
+		return fmt.Errorf("settings cannot be nil")
+	}
+	if settings.CooldownMinutes <= 0 || settings.CooldownMinutes > openAIImagesPlanForbiddenMaxCooldownMinutes {
+		return fmt.Errorf("cooldown_minutes must be between 1-%d", openAIImagesPlanForbiddenMaxCooldownMinutes)
+	}
+	data, err := json.Marshal(settings)
+	if err != nil {
+		return fmt.Errorf("marshal OpenAI images plan forbidden cooldown settings: %w", err)
+	}
+	return s.settingRepo.Set(ctx, SettingKeyOpenAIImagesPlanForbiddenCooldownSettings, string(data))
+}
+
 // GetStreamTimeoutSettings 获取流超时处理配置
 func (s *SettingService) GetStreamTimeoutSettings(ctx context.Context) (*StreamTimeoutSettings, error) {
 	value, err := s.settingRepo.GetValue(ctx, SettingKeyStreamTimeoutSettings)

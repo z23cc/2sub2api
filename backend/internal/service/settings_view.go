@@ -671,6 +671,18 @@ const (
 	openAIImagesOAuthUnavailableMaxCooldownMinutes     = 120
 )
 
+// OpenAIImagesPlanForbiddenCooldownSettings controls how long an account's
+// image generation is paused after its plan refused an image request. The
+// account itself keeps serving text traffic during the pause.
+type OpenAIImagesPlanForbiddenCooldownSettings struct {
+	CooldownMinutes int `json:"cooldown_minutes"`
+}
+
+const (
+	openAIImagesPlanForbiddenDefaultCooldownMinutes = 360
+	openAIImagesPlanForbiddenMaxCooldownMinutes     = 10080
+)
+
 // OpenAIAPIKeyHealthBreakerSettings controls cross-instance failure counting for OpenAI pool API keys.
 type OpenAIAPIKeyHealthBreakerSettings struct {
 	Enabled          bool `json:"enabled"`
@@ -706,6 +718,10 @@ func DefaultRateLimit429CooldownSettings() *RateLimit429CooldownSettings {
 
 func DefaultOpenAIImagesOAuthUnavailableCooldownSettings() *OpenAIImagesOAuthUnavailableCooldownSettings {
 	return &OpenAIImagesOAuthUnavailableCooldownSettings{CooldownMinutes: openAIImagesOAuthUnavailableDefaultCooldownMinutes}
+}
+
+func DefaultOpenAIImagesPlanForbiddenCooldownSettings() *OpenAIImagesPlanForbiddenCooldownSettings {
+	return &OpenAIImagesPlanForbiddenCooldownSettings{CooldownMinutes: openAIImagesPlanForbiddenDefaultCooldownMinutes}
 }
 
 // DefaultBetaPolicySettings 返回默认的 Beta 策略配置

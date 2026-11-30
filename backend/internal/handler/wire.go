@@ -165,6 +165,9 @@ func ProvideOpenAIGatewayHandler(
 		usageRecordWorkerPool, errorPassthroughService, contentModerationService, opsService, cfg)
 	h.compositeResolver = compositeResolver
 	h.imageStorageResolver = imageStorage.Resolver()
+	// The sync images endpoint writes its body inside the service, so the
+	// service needs the binding too in order to host url-format results.
+	gatewayService.SetImageStorageResolver(imageStorage.Resolver())
 	h.securityAuditCoordinator = coordinator
 	h.grokMediaEligibilityProber = grokQuotaService
 	return h

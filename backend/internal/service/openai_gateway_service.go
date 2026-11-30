@@ -562,6 +562,10 @@ type OpenAIGatewayService struct {
 	codexHarvestRunMu      sync.RWMutex
 	accountRepo            AccountRepository
 	imageQuotaRepo         ImageQuotaRepository
+	// imageStorageResolver reports the object storage binding, when one is
+	// configured, so a url-format image response can be a hosted link
+	// instead of an inline data URI.
+	imageStorageResolver ImageStorageResolver
 	imageQuotaCacheMu      sync.Mutex
 	imageQuotaCache        map[imageQuotaCacheKey]imageQuotaCacheEntry
 	proxyRepo              ProxyRepository

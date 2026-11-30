@@ -137,7 +137,10 @@ func (b *chatgptWebImageBackend) Generate(ctx context.Context, c *gin.Context, i
 	)
 
 	// Build and write the OpenAI-compatible JSON response to the client.
-	body := chatgptWebBuildResponseBody(imageData, in.Parsed.Prompt, in.Parsed.ResponseFormat)
+	body := chatgptWebBuildResponseBody(imageData, in.Parsed.Prompt, "")
+	if strings.EqualFold(strings.TrimSpace(in.Parsed.ResponseFormat), "url") {
+		body = b.svc.openAIImagesURLBody(ctx, body, chatgptWebOutputFormat)
+	}
 	c.Header("Content-Type", "application/json")
 	c.Data(http.StatusOK, "application/json", body)
 
@@ -174,10 +177,10 @@ func chatgptWebResolveModel(requestModel, mappedModel string) string {
 // chatgptWebBuildResponseBody constructs the OpenAI images API compatible
 // JSON response from raw image bytes.
 //
-// responseFormat "url" follows the Codex path: the image becomes a data
-// URI under "url" and "b64_json" is dropped, because the web backend has
-// nowhere to host a file. Anything else keeps b64_json, which is also the
-// API default when the client asks for nothing.
+// responseFormat "url" is handled by the caller through the shared
+// openAIImagesURLBody, so both backends answer a url request the same
+// way: a hosted link when object storage is configured, a data URI when
+// it is not. Anything else keeps b64_json, the API default.
 func chatgptWebBuildResponseBody(imageData []byte, prompt, responseFormat string) []byte {
 	b64 := base64.StdEncoding.EncodeToString(imageData)
 	responseBody := map[string]any{

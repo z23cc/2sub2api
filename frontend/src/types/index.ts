@@ -681,6 +681,9 @@ export interface AdminGroup extends Group {
   model_routing: Record<string, number[]> | null
   model_routing_enabled: boolean
 
+  // 图片后端策略（仅 openai 平台使用）；null/缺省 = 按账号类型走默认后端
+  image_backend_policy?: ImageBackendPolicy | null
+
   // MCP XML 协议注入（仅 antigravity 平台使用）
   mcp_xml_inject: boolean
 
@@ -705,6 +708,13 @@ export interface AdminGroup extends Group {
 export interface ModelAllowlist {
   enabled: boolean
   models: string[]
+}
+
+// 分组图片后端策略：order 靠前的后端优先尝试，disabled 中的后端不会被尝试。
+// chatgpt_web 只有写进 order 才会被使用。
+export interface ImageBackendPolicy {
+  order?: string[]
+  disabled?: string[]
 }
 
 // 固定账号获取 Codex Model Manifest 配置（仅 openai 分组）
@@ -915,6 +925,8 @@ export interface CreateGroupRequest {
   messages_dispatch_model_config?: OpenAIMessagesDispatchModelConfig
   model_routing?: Record<string, number[]> | null
   model_routing_enabled?: boolean
+  // 缺省/null = 不配置策略，按账号类型走默认后端
+  image_backend_policy?: ImageBackendPolicy | null
   rpm_limit?: number
   max_reasoning_effort?: string
   max_reasoning_effort_over_limit?: string
@@ -988,6 +1000,8 @@ export interface UpdateGroupRequest {
   messages_dispatch_model_config?: OpenAIMessagesDispatchModelConfig
   model_routing?: Record<string, number[]> | null
   model_routing_enabled?: boolean
+  // 缺省 = 不修改；空对象 {} = 清除策略，恢复默认后端
+  image_backend_policy?: ImageBackendPolicy
   rpm_limit?: number
   max_reasoning_effort?: string
   max_reasoning_effort_over_limit?: string

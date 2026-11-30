@@ -1397,6 +1397,44 @@ export default {
         geminiText: 'Gemini Text',
         geminiImage: 'Gemini Image',
         hint: '至少选择一个模型系列'
+      },
+      imageBackendPolicy: {
+        title: '图片后端策略',
+        tooltip:
+          '决定该分组出图时尝试哪些后端、先试哪个。每个后端只对适用的账号类型生效，不适用的账号会直接跳过它。',
+        enabled: '自定义策略',
+        disabled: '默认策略',
+        disabledHint:
+          '按账号类型走默认后端：OAuth 账号先 ExcelBPS（账号开启时）再 Codex 直连，API Key 账号直连 OpenAI；不会使用 ChatGPT 网页版。',
+        enabledHint:
+          '勾选的后端按从上到下的顺序尝试，前一个后端放弃时才轮到下一个；未勾选的后端不会被尝试。只把 ChatGPT 网页版排到最前并不会阻止尝试 Codex 直连，要阻止请取消勾选 Codex 直连。',
+        moveUp: '上移',
+        moveDown: '下移',
+        noneEnabledWarning: '未勾选任何后端：该分组的出图请求都会因没有可用后端而失败。',
+        accountType: {
+          oauth: 'OAuth 账号',
+          apikey: 'API Key 账号'
+        },
+        backends: {
+          openai_codex_direct: {
+            name: 'Codex 直连',
+            description: 'Plus 号的正常通路，快（约 1-3 秒）；免费号出图会被拒（403），需改用网页版。'
+          },
+          chatgpt_web: {
+            name: 'ChatGPT 网页版',
+            description:
+              '免费号唯一可用的通路，但慢很多（约 20-30 秒）。只有勾选才会被使用；免费号分组建议勾选它并取消勾选 Codex 直连。'
+          },
+          excel_bps: {
+            name: 'ExcelBPS 中转',
+            description: '仅在账号开启 ExcelBPS 出图时生效，未开启的账号会跳过它。'
+          },
+          openai_api: {
+            name: 'OpenAI API 直连',
+            description:
+              '直连 OpenAI images API。取消勾选后，该分组的 API Key 账号将没有可用的出图后端。'
+          }
+        }
       }
     },
 

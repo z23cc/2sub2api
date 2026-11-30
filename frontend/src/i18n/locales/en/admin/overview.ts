@@ -1398,6 +1398,45 @@ export default {
         geminiText: 'Gemini Text',
         geminiImage: 'Gemini Image',
         hint: 'Select at least one model family'
+      },
+      imageBackendPolicy: {
+        title: 'Image Backend Policy',
+        tooltip:
+          'Controls which image backends this group tries and in what order. Each backend only serves the account type it supports; other accounts skip it.',
+        enabled: 'Custom policy',
+        disabled: 'Default policy',
+        disabledHint:
+          'Backends follow the account type: OAuth accounts try ExcelBPS (when enabled on the account) then Codex direct, API Key accounts call OpenAI directly. ChatGPT Web is never used.',
+        enabledHint:
+          'Checked backends are tried top to bottom; the next one is used only when the previous one steps aside. Unchecked backends are never tried. Moving ChatGPT Web to the top does not stop Codex direct from being tried — uncheck Codex direct for that.',
+        moveUp: 'Move up',
+        moveDown: 'Move down',
+        noneEnabledWarning:
+          'No backend is checked: every image request in this group will fail with no backend available.',
+        accountType: {
+          oauth: 'OAuth accounts',
+          apikey: 'API Key accounts'
+        },
+        backends: {
+          openai_codex_direct: {
+            name: 'Codex Direct',
+            description: 'The normal path for Plus accounts, fast (about 1-3s). Free accounts are refused image generation here (403) and need ChatGPT Web instead.'
+          },
+          chatgpt_web: {
+            name: 'ChatGPT Web',
+            description:
+              'The only path that works for free accounts, but much slower (about 20-30s). Used only when checked; for free-account groups, check it and uncheck Codex direct.'
+          },
+          excel_bps: {
+            name: 'ExcelBPS Relay',
+            description: 'Only applies to accounts with ExcelBPS images enabled; other accounts skip it.'
+          },
+          openai_api: {
+            name: 'OpenAI API Direct',
+            description:
+              'Calls the OpenAI images API directly. Unchecking it leaves this group\'s API Key accounts with no image backend.'
+          }
+        }
       }
     },
 
